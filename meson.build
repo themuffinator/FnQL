@@ -1226,6 +1226,13 @@ cvar_integer_tests = executable('fnql_cvar_integer_tests',
 )
 test('fnql_cvar_integer', cvar_integer_tests)
 
+cvar_retail_bounds_tests = executable('fnql_cvar_retail_bounds_tests',
+  'tests/cvar_retail_bounds_tests.c',
+  include_directories: include_directories('code/qcommon'),
+  c_args: common_c_args,
+)
+test('fnql_cvar_retail_bounds', cvar_retail_bounds_tests)
+
 cvar_ui_policy_tests = executable('fnql_cvar_ui_policy_tests',
   'tests/cvar_ui_policy_tests.c',
   include_directories: include_directories('code/qcommon'),

@@ -14,6 +14,7 @@ General Public License version 2 or (at your option) any later version.
 
 #include <stdio.h>
 #include <stdlib.h>
+#include <string.h>
 
 /*
  * Computes the cached cvar_t::integer for a cvar string.
@@ -42,6 +43,36 @@ static ID_INLINE int Cvar_ParseInteger( const char *s )
 	}
 
 	if ( s[0] == '0' && s[1] == 'x' ) {
+		hexValue = 0;
+		if ( sscanf( s, "0x%08x", &hexValue ) != 1 ) {
+			return 0;
+		}
+		return (int)hexValue;
+	}
+
+	return atoi( s );
+}
+
+/*
+ * The integer cache for CV_RETAIL_BOUNDED cvars: the retail 0x4cccc0 helper
+ * as observed, with strstr( s, "0x" ) matching anywhere in the string.
+ *
+ * Those cvars are the ones retail itself registers with bounds, so they keep
+ * retail's exact result rather than the engine-safe variant above.  It
+ * matters for com_maxfps: "250x" contains "0x", sscanf( "250x", "0x%08x" )
+ * converts nothing, and the integer is 0, while atof still reads 250 and
+ * passes the 30..250 bound.  QLSRP's frame loop limits only when
+ * com_maxfps->integer > 0, so retail players use "250x" to lift the cap.
+ */
+static ID_INLINE int Cvar_ParseIntegerRetail( const char *s )
+{
+	unsigned int hexValue;
+
+	if ( !s ) {
+		return 0;
+	}
+
+	if ( strstr( s, "0x" ) ) {
 		hexValue = 0;
 		if ( sscanf( s, "0x%08x", &hexValue ) != 1 ) {
 			return 0;

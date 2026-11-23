@@ -58,10 +58,39 @@ static void TestDecimalUnchanged(void) {
 	CHECK(Cvar_ParseInteger("0X10") == 0);
 }
 
+/*
+ * CV_RETAIL_BOUNDED cvars use retail's exact helper: "0x" anywhere selects
+ * the hex parse, which converts nothing unless the string starts with it.
+ */
+static void TestRetailExactParse(void) {
+	CHECK(Cvar_ParseIntegerRetail(NULL) == 0);
+	CHECK(Cvar_ParseIntegerRetail("") == 0);
+	CHECK(Cvar_ParseIntegerRetail("125") == 125);
+	CHECK(Cvar_ParseIntegerRetail("250") == 250);
+	CHECK(Cvar_ParseIntegerRetail("1.75") == 1);
+	CHECK(Cvar_ParseIntegerRetail("-25") == -25);
+	/* The com_maxfps "250x" trick: the string contains "0x". */
+	CHECK(Cvar_ParseIntegerRetail("250x") == 0);
+	CHECK(Cvar_ParseIntegerRetail("100x") == 0);
+	CHECK(Cvar_ParseIntegerRetail("1920x1080") == 0);
+	/* No "0x" in the string: plain atoi, trailing text ignored. */
+	CHECK(Cvar_ParseIntegerRetail("125x") == 125);
+	CHECK(Cvar_ParseIntegerRetail("10 x") == 10);
+	/* A leading "0x" parses as hex exactly like Cvar_ParseInteger. */
+	CHECK(Cvar_ParseIntegerRetail("0x2a8000FF") == 0x2a8000FF);
+	CHECK(Cvar_ParseIntegerRetail("0x123456789") == 0x12345678);
+	CHECK(Cvar_ParseIntegerRetail("0x") == 0);
+	CHECK(Cvar_ParseIntegerRetail("0x1fZZ") == 0x1f);
+	/* The engine-safe variant is unchanged for the same strings. */
+	CHECK(Cvar_ParseInteger("250x") == 250);
+	CHECK(Cvar_ParseInteger("1920x1080") == 1920);
+}
+
 int main(void) {
 	TestRetailHexColours();
 	TestRetailHexLimits();
 	TestDecimalUnchanged();
+	TestRetailExactParse();
 
 	if (failures) {
 		fprintf(stderr, "%d cvar integer checks failed\n", failures);

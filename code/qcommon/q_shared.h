@@ -1003,6 +1003,7 @@ typedef enum {
 	CV_FLOAT,
 	CV_INTEGER,
 	CV_FSPATH,
+	CV_RETAIL_BOUNDED,	// retail QL numeric clamp: atof prefix, string kept (cvar_retail_bounds.h)
 	CV_MAX,
 } cvarValidator_t;
 

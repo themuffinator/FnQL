@@ -20,7 +20,10 @@ successful release, CI resets `Unreleased` for the next cycle.
 - _None yet._
 
 ### Compatibility
-- _None yet._
+- `com_maxfps 250x` works as it does in retail Quake Live: the value is
+  kept and lifts the 250 FPS cap, instead of being rejected and reset to
+  125. Other bounded game cvars now also accept values with trailing text
+  the way retail does.
 
 ### Rendering and Display
 - _None yet._

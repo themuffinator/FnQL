@@ -68,6 +68,7 @@ engine owner.
 | Download UI | Retail name/item/time publications and the retained byte counters have stable, inert defaults and continue to be updated by existing download paths. |
 | Input | Retail yaw, pitch, run, freelook, mouse-acceleration, sensitivity-cap, and debug controls retain their owners and runtime wiring. |
 | Hex cvar integers | Retail computes `cvar->integer` with `sscanf( s, "0x%08x" )` when the string contains `0x` (helper at `0x4cccc0` in `quakelive_steam.exe`) and `atoi` otherwise. The retail cgame reads packed colour cvars such as `cg_enemyUpperColor "0x2a8000FF"` through `vmCvar_t::integer`, so `atoi`'s 0 left forced player models untinted (issue #11). `Cvar_ParseInteger` (`code/qcommon/cvar_integer.h`) takes the hex path for strings that start with `0x` and keeps `atoi` for strings that only contain it later (`1920x1080`), where retail would return 0. |
+| Bounded cvars and `com_maxfps "250x"` | Retail validates a bounded cvar by comparing the `atof` prefix of the new string with its minimum and maximum, replacing an out-of-range value with the bound and storing anything else verbatim (QLSRP `Cvar_GetValidatedValueString`). Its integer cache uses the helper above with `strstr`, so `"250x"` (which contains `0x`) gets integer 0 while `atof` reads 250 and passes the cgame's `[30, 250]` bound; QLSRP's frame loop limits only when `com_maxfps->integer > 0`, which is why retail players use `com_maxfps 250x` to lift the 250 cap. FnQL's Quake III validators rejected the string and reset the cvar to 125. `CV_RETAIL_BOUNDED` (`code/qcommon/cvar_retail_bounds.h`) restores retail's check and exact integer parse for the cvars retail bounds: the cgame and qagame bounded register imports and the engine's `com_maxfps`, which keeps FnQL's wider `[0, 1000]` engine range. Engine-registered `CV_INTEGER` / `CV_FLOAT` cvars keep their stricter checks. |
 | Player identity | `name` keeps the retail `UnnamedPlayer` default and is published from the signed-in Steam persona, with `country` registered beside it from the same identity and routed to the replicated config as retail does. Local writes are reverted before userinfo is sent, matching a retail UI that has no rename control and a retail engine that never persists a name. FnQL keeps `name` archived anyway so provider-free sessions retain one; `cl_steamNameLock 0` returns `name` to local management. See [STEAM_PROVIDER.md](STEAM_PROVIDER.md). |
 
 FnQL-only controls such as `cl_autoNudge`, `cl_aviFrameRate`,
@@ -90,8 +91,10 @@ The compatibility surface is checked at four levels:
    their exceptional owners, every recovered default, important flags/ranges,
    behavior wiring, and representative FnQL extensions.
 3. `cvar_integer_tests` pins the retail hex parse for packed colours, its
-   eight-digit limit and zero default, and the unchanged `atoi` result for
-   decimal and embedded-`0x` strings.
+   eight-digit limit and zero default, the unchanged `atoi` result for
+   decimal and embedded-`0x` strings, and the retail-exact parse used by
+   `CV_RETAIL_BOUNDED` cvars; `cvar_retail_bounds_tests` pins the retail
+   range check and the `com_maxfps "250x"` result.
 4. A strict-warning full client build compiles and links every affected client
    translation unit. Runtime probes must use `+set r_fullscreen 0`; x64 probes
    can mount and initialize retail assets but cannot load the retail install's

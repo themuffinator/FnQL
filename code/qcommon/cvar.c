@@ -24,6 +24,7 @@ Foundation, Inc., 51 Franklin St, Fifth Floor, Boston, MA  02110-1301  USA
 #include "q_shared.h"
 #include "qcommon.h"
 #include "cvar_integer.h"
+#include "cvar_retail_bounds.h"
 #include "cvar_ui_policy.h"
 
 #ifndef DEDICATED
@@ -310,6 +311,23 @@ static qboolean Cvar_IsIntegral( const char *s ) {
 Cvar_Validate
 ============
 */
+/*
+============
+Cvar_IntegerValue
+
+The cvar_t::integer cache for a string.  CV_RETAIL_BOUNDED cvars take
+retail's exact hex quirk; see cvar_integer.h.
+============
+*/
+static int Cvar_IntegerValue( const cvar_t *var, const char *s )
+{
+	if ( var->validator == CV_RETAIL_BOUNDED ) {
+		return Cvar_ParseIntegerRetail( s );
+	}
+	return Cvar_ParseInteger( s );
+}
+
+
 static const char *Cvar_Validate( cvar_t *var, const char *value, qboolean warn )
 {
 	static char intbuf[ 32 ];
@@ -324,6 +342,26 @@ static const char *Cvar_Validate( cvar_t *var, const char *value, qboolean warn 
 		return value;
 
 	limit = NULL;
+
+	if ( var->validator == CV_RETAIL_BOUNDED ) {
+		// Retail keeps any string whose numeric prefix is in range, "250x"
+		// included, and replaces an out-of-range one with the bound.
+		switch ( Cvar_RetailBoundsCheck( value, var->mins, var->maxs ) ) {
+		case CVAR_RETAIL_BELOW_MIN:
+			limit = var->mins;
+			break;
+		case CVAR_RETAIL_ABOVE_MAX:
+			limit = var->maxs;
+			break;
+		default:
+			return value;
+		}
+		if ( warn ) {
+			Com_Printf( "WARNING: cvar '%s' is out of range (%s '%s'), setting to '%s'\n",
+				var->name, ( limit == var->mins ) ? "min" : "max", limit, limit );
+		}
+		return limit;
+	}
 
 	if ( var->validator == CV_INTEGER || var->validator == CV_FLOAT ) {
 		if ( !Q_isanumber( value ) ) {
@@ -834,7 +872,7 @@ cvar_t *Cvar_Set2( const char *var_name, const char *value, qboolean force ) {
 	
 	var->string = CopyString( value );
 	var->value = Q_atof( var->string );
-	var->integer = Cvar_ParseInteger( var->string );
+	var->integer = Cvar_IntegerValue( var, var->string );
 #ifndef DEDICATED
 	Cvar_PublishChange( var );
 #endif
@@ -2213,6 +2251,18 @@ void Cvar_CheckRange( cvar_t *var, const char *mins, const char *maxs, cvarValid
 
 	var->validator = type;
 
+	// The integer cache depends on the validator, and Cvar_Set leaves an
+	// unchanged string alone, so refresh it here. Bump the modification count
+	// when it changes so module vmCvar_t copies pick up the new integer.
+	{
+		const int integer = Cvar_IntegerValue( var, var->string );
+		if ( integer != var->integer ) {
+			var->integer = integer;
+			var->modified = qtrue;
+			var->modificationCount++;
+		}
+	}
+
 	if ( type == CV_NONE )
 		return;
 
@@ -2424,7 +2474,7 @@ cvar_t *Cvar_RegisterBounded( vmCvar_t *vmCvar, const char *varName, const char 
 		return cv;
 	} else {
 		cv = Cvar_Get( varName, defaultValue, flags | CVAR_VM_CREATED );
-		Cvar_CheckRange( cv, minimumValue, maximumValue, CV_FLOAT );
+		Cvar_CheckRange( cv, minimumValue, maximumValue, CV_RETAIL_BOUNDED );
 	}
 
 	if (!vmCvar)

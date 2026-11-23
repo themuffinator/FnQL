@@ -764,7 +764,7 @@ class UiNativeBridgeSourceTests(unittest.TestCase):
         self.assertIn("void SV_RegisterGameCvars( void )", sv_game)
         self.assertIn("cvar_t *Cvar_RegisterBounded", qcommon_h)
         self.assertIn("cvar_t *Cvar_RegisterBounded", cvar_c)
-        self.assertIn("Cvar_CheckRange( cv, minimumValue, maximumValue, CV_FLOAT );", cvar_c)
+        self.assertIn("Cvar_CheckRange( cv, minimumValue, maximumValue, CV_RETAIL_BOUNDED );", cvar_c)
         self.assertIn("return Cvar_Set2( var_name, val, qtrue );", sv_game)
         self.assertIn("return Cvar_RegisterBounded( cvar, var_name, value, minValue, maxValue, flags,", sv_game)
         self.assertIn("QL_BIND( G_QL_IMPORT_SUBMIT_MATCH_REPORT", sv_game)

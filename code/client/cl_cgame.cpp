@@ -2290,7 +2290,9 @@ static void QDECL QL_CG_trap_Cvar_RegisterRange( vmCvar_t *vmCvar, const char *v
 		// Retail bounds are numeric clamps, not an integer type declaration. A
 		// large part of cgame uses integral-looking endpoints for float defaults
 		// such as 0.75; treating those as integers destroys retail settings.
-		Cvar_CheckRange( cv, minimumValue, maximumValue, CV_FLOAT );
+		// Retail also keeps strings with trailing text ("250x"), so these use
+		// the retail validator rather than CV_FLOAT.
+		Cvar_CheckRange( cv, minimumValue, maximumValue, CV_RETAIL_BOUNDED );
 	}
 }
 

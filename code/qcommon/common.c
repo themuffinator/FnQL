@@ -4107,10 +4107,13 @@ void Com_Init( char *commandLine ) {
 	// selects the same replicated config file here. CVAR_VM_CREATED is
 	// deliberately not copied: Cvar_Restart( qtrue ) on a game-directory change
 	// unsets those, and this cvar is held by an engine pointer read every frame.
-	// FnQL keeps its own wider 0..1000 range.
+	// FnQL keeps its own wider 0..1000 range, but validates it as retail does
+	// (CV_RETAIL_BOUNDED): retail configs set "250x", which retail stores
+	// verbatim with integer 0, so the limiter below is off; the cgame's
+	// 30..250 registration then keeps that value. CV_INTEGER reset it to 125.
 	com_maxfps = Cvar_Get( "com_maxfps", "125",
 		CVAR_ARCHIVE | CVAR_PROTECTED | CVAR_CLOUD );
-	Cvar_CheckRange( com_maxfps, "0", "1000", CV_INTEGER );
+	Cvar_CheckRange( com_maxfps, "0", "1000", CV_RETAIL_BOUNDED );
 	Cvar_SetDescription( com_maxfps, "Sets maximum frames per second." );
 	com_maxfpsUnfocused = Cvar_Get( "com_maxfpsUnfocused", "60", CVAR_ARCHIVE_ND );
 	Cvar_CheckRange( com_maxfpsUnfocused, "0", "1000", CV_INTEGER );

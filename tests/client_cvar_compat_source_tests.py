@@ -198,6 +198,31 @@ class ClientCvarCompatibilitySourceTests(unittest.TestCase):
         ):
             self.assertIn(f'"{name}"', self.client_sources)
 
+    def test_retail_bounded_cvars_use_retail_validation(self) -> None:
+        # Retail keeps a bounded cvar string whose atof prefix is in range
+        # ("250x") and computes its integer with the strstr("0x") helper, so
+        # com_maxfps "250x" lifts the frame cap. CV_FLOAT / CV_INTEGER reset
+        # such strings to the default.
+        common = read("code/qcommon/common.c")
+        cvar = read("code/qcommon/cvar.c")
+        self.assertIn(
+            'Cvar_CheckRange( com_maxfps, "0", "1000", CV_RETAIL_BOUNDED );',
+            common,
+        )
+        self.assertIn(
+            "Cvar_CheckRange( cv, minimumValue, maximumValue, CV_RETAIL_BOUNDED );",
+            self.cgame,
+        )
+        self.assertIn(
+            "Cvar_CheckRange( cv, minimumValue, maximumValue, CV_RETAIL_BOUNDED );",
+            cvar,
+        )
+        self.assertIn("Cvar_RetailBoundsCheck( value, var->mins, var->maxs )", cvar)
+        self.assertIn("return Cvar_ParseIntegerRetail( s );", cvar)
+        self.assertIn("var->integer = Cvar_IntegerValue( var, var->string );", cvar)
+        # The engine-safe integer parse stays the default for other cvars.
+        self.assertIn("return Cvar_ParseInteger( s );", cvar)
+
 
 if __name__ == "__main__":
     unittest.main()
