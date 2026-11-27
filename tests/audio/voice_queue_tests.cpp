@@ -13,7 +13,9 @@ the Free Software Foundation; either version 2 of the License, or
 
 #include "AudioVoiceQueue.h"
 
+#include <algorithm>
 #include <array>
+#include <cmath>
 #include <cstdio>
 #include <limits>
 
@@ -104,6 +106,58 @@ bool ResamplerBoundsMalformedOrHugeInput() {
 	return true;
 }
 
+bool NearlyEqual( float a, float b ) {
+	return std::fabs( a - b ) <= 1.0e-4f * ( std::max )( 1.0f, std::fabs( b ) );
+}
+
+bool VoiceGainMatchesRetailVoiceToWorldRatio() {
+	// Retail voice paints at 256 per unit of s_voiceVolume; a full-volume
+	// world sound paints at 127 * 255 / 256 per unit of s_volume.
+	CHECK( NearlyEqual( voice::kRetailVoiceToWorldRatio, 65536.0f / 32385.0f ) );
+	CHECK( NearlyEqual( voice::VoiceSourceGain( 1.0f, 1.0f ), 65536.0f / 32385.0f ) );
+	CHECK( NearlyEqual( voice::VoiceSourceGain( 2.0f, 1.0f ), 2.0f * 65536.0f / 32385.0f ) );
+	CHECK( voice::VoiceSourceGain( 1.0f, 1.0f ) > 2.0f );
+	return true;
+}
+
+bool VoiceGainIgnoresMasterVolumeLikeRetail() {
+	// Source gain times listener gain is the audible voice level; it must not
+	// move with s_volume.
+	const float reference = voice::VoiceSourceGain( 1.0f, 1.0f );
+	for ( const float master : { 0.1f, 0.25f, 0.8f, 1.0f, 1.5f, 2.0f } ) {
+		CHECK( NearlyEqual( voice::VoiceSourceGain( 1.0f, master ) * master, reference ) );
+	}
+	return true;
+}
+
+bool VoiceGainBoundsAndSilence() {
+	CHECK( voice::VoiceSourceGain( 0.0f, 1.0f ) == 0.0f );
+	CHECK( voice::VoiceSourceGain( -1.0f, 1.0f ) == 0.0f );
+	CHECK( voice::VoiceSourceGain( 1.0f, 0.0f ) == 0.0f );
+	CHECK( voice::VoiceSourceGain( std::numeric_limits<float>::quiet_NaN(), 1.0f ) == 0.0f );
+	CHECK( voice::VoiceSourceGain( 1.0f, std::numeric_limits<float>::quiet_NaN() ) == 0.0f );
+	CHECK( NearlyEqual( voice::VoiceSourceGain( 5.0f, 1.0f ), voice::VoiceSourceGain( 2.0f, 1.0f ) ) );
+	CHECK( voice::VoiceSourceGain( 2.0f, 0.001f ) == voice::kMaxVoiceSourceGain );
+	CHECK( voice::VoiceSourceGain( 2.0f, 0.07f ) < voice::kMaxVoiceSourceGain );
+	return true;
+}
+
+bool PCMGainFallbackSaturatesLikeRetailClamp() {
+	const std::array<short, 5> input = { -32768, -20000, 0, 1000, 20000 };
+	std::array<short, 5> output{};
+	voice::ScalePCM16( input.data(), output.data(), static_cast<int>( input.size() ), 2.0f );
+	CHECK( output[0] == -32768 );
+	CHECK( output[1] == -32768 );
+	CHECK( output[2] == 0 );
+	CHECK( output[3] == 2000 );
+	CHECK( output[4] == 32767 );
+	voice::ScalePCM16( input.data(), output.data(), static_cast<int>( input.size() ),
+		std::numeric_limits<float>::quiet_NaN() );
+	CHECK( output[0] == 0 && output[4] == 0 );
+	voice::ScalePCM16( nullptr, output.data(), 5, 2.0f );
+	return true;
+}
+
 struct TestCase {
 	const char *name;
 	bool ( *run )();
@@ -118,7 +172,11 @@ int main() {
 		{ "IdleLaneReuseHonoursGraceAndAge", IdleLaneReuseHonoursGraceAndAge },
 		{ "LaneAgeSurvivesMillisecondClockWrap", LaneAgeSurvivesMillisecondClockWrap },
 		{ "ResamplerPreservesIdentityAndEndpoints", ResamplerPreservesIdentityAndEndpoints },
-		{ "ResamplerBoundsMalformedOrHugeInput", ResamplerBoundsMalformedOrHugeInput }
+		{ "ResamplerBoundsMalformedOrHugeInput", ResamplerBoundsMalformedOrHugeInput },
+		{ "VoiceGainMatchesRetailVoiceToWorldRatio", VoiceGainMatchesRetailVoiceToWorldRatio },
+		{ "VoiceGainIgnoresMasterVolumeLikeRetail", VoiceGainIgnoresMasterVolumeLikeRetail },
+		{ "VoiceGainBoundsAndSilence", VoiceGainBoundsAndSilence },
+		{ "PCMGainFallbackSaturatesLikeRetailClamp", PCMGainFallbackSaturatesLikeRetailClamp }
 	};
 	for ( const TestCase &test : tests ) {
 		if ( !test.run() ) {

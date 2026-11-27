@@ -208,6 +208,10 @@ private:
 	OpenALDevice *device_ = nullptr;
 	std::array<Lane, fnql_audio_voice::kMaxLanes> lanes_{};
 	int laneCount_ = 0;
+	float maxSourceGain_ = 1.0f;
+	// Gain the OpenAL source cannot carry; applied to queued PCM instead.
+	float pcmGain_ = 1.0f;
+	std::vector<short> scaledPCM_;
 };
 
 void VoiceChatPlayer::Init( OpenALDevice *device ) {
@@ -233,6 +237,36 @@ void VoiceChatPlayer::Init( OpenALDevice *device ) {
 		lane.source = source;
 		lane.player.Init( device_, source );
 	}
+
+	// Retail voice can sit above unity gain (see VoiceSourceGain), which an
+	// OpenAL source only allows once AL_MAX_GAIN is raised. Implementations
+	// that follow the original [0, 1] limit (the Creative router's Generic
+	// Software device, for one) refuse it; the gain above unity is then
+	// applied to the queued samples instead.
+	maxSourceGain_ = 1.0f;
+	pcmGain_ = 1.0f;
+	bool raisedMaxGain = laneCount_ > 0;
+	for ( int i = 0; i < laneCount_; ++i ) {
+		device_->AL().alGetError();
+		device_->AL().alSourcef( lanes_[static_cast<size_t>( i )].source, AL_MAX_GAIN,
+			fnql_audio_voice::kMaxVoiceSourceGain );
+		ALfloat appliedMaxGain = 0.0f;
+		device_->AL().alGetSourcef( lanes_[static_cast<size_t>( i )].source, AL_MAX_GAIN, &appliedMaxGain );
+		// Some runtimes accept the value but clamp it silently.
+		if ( device_->AL().alGetError() != AL_NO_ERROR ||
+			!( appliedMaxGain >= fnql_audio_voice::kMaxVoiceSourceGain ) ) {
+			raisedMaxGain = false;
+		}
+	}
+	if ( raisedMaxGain ) {
+		maxSourceGain_ = fnql_audio_voice::kMaxVoiceSourceGain;
+	} else if ( laneCount_ > 0 ) {
+		for ( int i = 0; i < laneCount_; ++i ) {
+			device_->AL().alSourcef( lanes_[static_cast<size_t>( i )].source, AL_MAX_GAIN, 1.0f );
+		}
+		device_->AL().alGetError();
+		Com_DPrintf( "OpenAL remote voice: runtime limits source gain to 1.0; applying retail voice gain to the samples\n" );
+	}
 	if ( laneCount_ < fnql_audio_voice::kMaxLanes ) {
 		Com_DPrintf( "OpenAL remote voice: allocated %i of %i retail lanes to preserve gameplay sources\n",
 			laneCount_, fnql_audio_voice::kMaxLanes );
@@ -248,6 +282,9 @@ void VoiceChatPlayer::Shutdown() {
 		lane = Lane();
 	}
 	laneCount_ = 0;
+	maxSourceGain_ = 1.0f;
+	pcmGain_ = 1.0f;
+	scaledPCM_.clear();
 	device_ = nullptr;
 }
 
@@ -293,7 +330,13 @@ void VoiceChatPlayer::Queue( int clientNum, int frameCount, int sampleRate, cons
 	}
 
 	const bool wasIdle = lane.player.QueuedBufferCount() <= 0;
-	if ( !lane.player.QueuePCM16( samples, queuedFrames, 1, sampleRate, false ) ) {
+	const short *queuedSamples = samples;
+	if ( pcmGain_ != 1.0f ) {
+		scaledPCM_.resize( static_cast<size_t>( queuedFrames ) );
+		fnql_audio_voice::ScalePCM16( samples, scaledPCM_.data(), queuedFrames, pcmGain_ );
+		queuedSamples = scaledPCM_.data();
+	}
+	if ( !lane.player.QueuePCM16( queuedSamples, queuedFrames, 1, sampleRate, false ) ) {
 		Com_DPrintf( "OpenAL remote voice: could not queue client %i packet\n", clientNum );
 		return;
 	}
@@ -312,6 +355,13 @@ void VoiceChatPlayer::Queue( int clientNum, int frameCount, int sampleRate, cons
 }
 
 void VoiceChatPlayer::Update( float gain ) {
+	// Beyond this the samples are saturated anyway.
+	constexpr float kMaxPCMGain = 8.0f;
+	gain = ClampFloat( gain, 0.0f, fnql_audio_voice::kMaxVoiceSourceGain );
+	const float sourceGain = ( std::min )( gain, maxSourceGain_ );
+	pcmGain_ = ( sourceGain > 0.0f && gain > sourceGain ) ?
+		( std::min )( gain / sourceGain, kMaxPCMGain ) : 1.0f;
+	gain = sourceGain;
 	const int now = Sys_Milliseconds();
 	for ( int i = 0; i < laneCount_; ++i ) {
 		Lane &lane = lanes_[static_cast<size_t>( i )];

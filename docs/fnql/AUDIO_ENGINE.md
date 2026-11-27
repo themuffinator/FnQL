@@ -158,6 +158,20 @@ Both backends preserve speaker identity, never steal a busy lane, apply
 `s_voiceVolume` independently, and use `s_voiceStep` as a small underrun buffer.
 The legacy mixer converts the Steam decoder's reported sample rate to its DMA
 rate; OpenAL queues the original mono PCM rate and lets the runtime resample it.
+
+Voice loudness follows retail's mixer. Retail `S_PaintChannels` adds each
+voice sample multiplied by `s_voiceVolume * 256` and does not read `s_volume`
+for voice. World channels paint at `(sample * 127 * s_volume * 255) >> 8`.
+Retail voice therefore sits about 6 dB above the loudest world sound and does
+not change with master volume. The legacy mixer uses those scales directly.
+OpenAL maps a full-volume world sound to gain 1.0 and applies `s_volume` as the
+listener gain, so `fnql_audio_voice::VoiceSourceGain` sets each voice lane to
+`2.024 * s_voiceVolume / s_volume`, with `AL_MAX_GAIN` raised to permit it.
+Runtimes that cap source gain at 1.0 receive the remaining gain on the queued
+samples, which saturate as retail's 16-bit output clamp would. Before this,
+the OpenAL lanes played at unity gain under `s_volume`, and `s_voiceVolume`
+values above 1 had no effect. That made incoming voice much quieter than in
+retail.
 OpenAL reserves these lanes without crossing its protected gameplay-source
 floor, degrading to fewer simultaneous speakers on unusually constrained
 devices rather than suppressing weapon or announcer sounds.

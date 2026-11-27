@@ -748,7 +748,8 @@ void AudioSystem::Update( int msec ) {
 	}
 
 	const qboolean softMuted = IsSoftMuted();
-	device_.SetMasterGain( ( s_volume != nullptr ) ? s_volume->value : 1.0f );
+	const float masterGain = ClampFloat( ( s_volume != nullptr ) ? s_volume->value : 1.0f, 0.0f, 2.0f );
+	device_.SetMasterGain( masterGain );
 	device_.ApplyDopplerState();
 	const bool deferredUpdates = device_.BeginDeferredUpdates();
 	world_.Update( softMuted );
@@ -757,7 +758,9 @@ void AudioSystem::Update( int msec ) {
 	}
 	rawPlayer_.Update( softMuted ? 0.0f : 1.0f );
 	const float voiceVolume = ( s_voiceVolume != nullptr ) ? ClampFloat( s_voiceVolume->value, 0.0f, 2.0f ) : 1.0f;
-	voicePlayer_.Update( softMuted ? 0.0f : voiceVolume );
+	// Retail mixes remote voice louder than any world sound and ignores
+	// s_volume for it; VoiceSourceGain restores both under the listener gain.
+	voicePlayer_.Update( softMuted ? 0.0f : fnql_audio_voice::VoiceSourceGain( voiceVolume, masterGain ) );
 	const float musicVolume = ( s_musicVolume != nullptr ) ? s_musicVolume->value : 1.0f;
 	musicPlayer_.Update( softMuted ? 0.0f : musicVolume );
 	UpdateBackgroundTrack();

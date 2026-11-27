@@ -50,6 +50,30 @@ class RetailSoundCompatibilitySourceTests(unittest.TestCase):
         self.assertIn("voicePlayer_.Update", backend)
         self.assertIn("s_voiceVolume->value", backend)
 
+    def test_remote_voice_keeps_retail_loudness_in_both_backends(self) -> None:
+        # Retail S_PaintChannels adds voice as sample * (int)( s_voiceVolume
+        # * 256.0 ) and never reads s_volume for it, while world channels
+        # paint at ( sample * 127 * (int)( s_volume * 255 ) ) >> 8.
+        legacy = (ROOT / "code/client/audio/legacy/snd_dma.cpp").read_text(encoding="utf-8")
+        streams = (ROOT / "code/client/audio/openal/AudioSystemStreams.inl").read_text(encoding="utf-8")
+        backend = (ROOT / "code/client/audio/openal/AudioSystemBackend.inl").read_text(encoding="utf-8")
+        policy = (ROOT / "code/client/audio/shared/AudioVoiceQueue.h").read_text(encoding="utf-8")
+
+        paint = legacy[legacy.index('extern "C" void S_PaintVoiceSamples'):]
+        paint = paint[:paint.index("\n}\n")]
+        self.assertIn("* 256.0f", paint)
+        self.assertNotIn("s_volume", paint)
+
+        self.assertIn("constexpr float kRetailVoicePaintScale = 256.0f;", policy)
+        self.assertIn("constexpr float kRetailWorldFullPaintScale = 127.0f * 255.0f / 256.0f;", policy)
+        self.assertIn("fnql_audio_voice::VoiceSourceGain( voiceVolume, masterGain )", backend)
+        self.assertIn("device_.SetMasterGain( masterGain );", backend)
+        self.assertIn("AL_MAX_GAIN,\n\t\t\tfnql_audio_voice::kMaxVoiceSourceGain", streams.replace("\r\n", "\n"))
+        # Runtimes that cap source gain at 1.0 get the rest on the samples.
+        self.assertIn("alGetSourcef( lanes_[static_cast<size_t>( i )].source, AL_MAX_GAIN, &appliedMaxGain )", streams)
+        self.assertIn("const float sourceGain = ( std::min )( gain, maxSourceGain_ );", streams)
+        self.assertIn("fnql_audio_voice::ScalePCM16( samples, scaledPCM_.data(), queuedFrames, pcmGain_ );", streams)
+
     def test_retail_controls_are_bounded_and_pvs_is_fail_open(self) -> None:
         facade = (ROOT / "code/client/audio/snd_main.cpp").read_text(encoding="utf-8")
         legacy = (ROOT / "code/client/audio/legacy/snd_dma.cpp").read_text(encoding="utf-8")

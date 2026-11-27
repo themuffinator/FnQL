@@ -32,6 +32,58 @@ struct LaneActivity {
 	int lastPacketMs = -kLaneReuseDelayMs;
 };
 
+// Retail remote-voice loudness (quakelive_steam.exe, observed in HLIL):
+// - S_PaintChannels (0x004DC350) adds each voice sample multiplied by
+//   (int)( s_voiceVolume * 256.0 ) straight into the paint buffer and never
+//   reads s_volume for the voice lanes.
+// - S_PaintChannelFrom16 (0x004DC030) adds world samples as
+//   ( sample * vol * (int)( s_volume * 255 ) ) >> 8, where vol is at most the
+//   127 master volume the spatializer is handed.
+// A full-volume world sound therefore paints at about 126.5 * s_volume while
+// voice paints at 256 * s_voiceVolume: retail voice sits about 6 dB above
+// the loudest world sound and does not follow s_volume. The legacy DMA
+// backend reproduces those integer scales directly.
+constexpr float kRetailVoicePaintScale = 256.0f;
+constexpr float kRetailWorldFullPaintScale = 127.0f * 255.0f / 256.0f;
+constexpr float kRetailVoiceToWorldRatio = kRetailVoicePaintScale / kRetailWorldFullPaintScale;
+constexpr float kMaxVoiceVolume = 2.0f;
+
+// Upper bound for the OpenAL voice source gain. It only binds when s_volume
+// is below roughly 0.06 (s_voiceVolume 2) or 0.03 (s_voiceVolume 1).
+constexpr float kMaxVoiceSourceGain = 64.0f;
+
+// The OpenAL backend maps a full-volume world sound to source gain 1.0 and
+// applies s_volume as the listener gain. Returns the voice source gain that
+// keeps retail's voice-to-world ratio and cancels the listener gain, so voice
+// stays independent of s_volume as it is in retail. A zero listener gain
+// silences everything in OpenAL, so a zero master gain returns 0.
+inline float VoiceSourceGain( float voiceVolume, float masterGain ) {
+	if ( !( voiceVolume > 0.0f ) || !( masterGain > 0.0f ) ) {
+		return 0.0f;
+	}
+	const float clampedVoiceVolume = ( std::min )( voiceVolume, kMaxVoiceVolume );
+	const float gain = kRetailVoiceToWorldRatio * clampedVoiceVolume / masterGain;
+	return ( std::min )( gain, kMaxVoiceSourceGain );
+}
+
+// Fallback for OpenAL runtimes that refuse a source gain above 1.0: the
+// excess gain is applied to the PCM before queueing. Retail clamps its mixed
+// output to 16 bits, so saturating loud voice peaks matches what retail
+// itself does with them.
+inline void ScalePCM16( const short *source, short *output, int sampleCount, float gain ) {
+	if ( source == nullptr || output == nullptr || sampleCount <= 0 ) {
+		return;
+	}
+	if ( !( gain >= 0.0f ) ) {
+		gain = 0.0f;
+	}
+	for ( int i = 0; i < sampleCount; ++i ) {
+		const float scaled = static_cast<float>( source[i] ) * gain;
+		const float clamped = ( std::max )( -32768.0f, ( std::min )( 32767.0f, scaled ) );
+		output[i] = static_cast<short>( clamped );
+	}
+}
+
 inline void ResetLane( LaneActivity &lane ) {
 	lane = LaneActivity();
 }
