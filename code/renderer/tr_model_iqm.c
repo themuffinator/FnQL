@@ -1247,7 +1247,7 @@ void R_AddIQMSurfaces( trRefEntity_t *ent,
 
 
 static void ComputePoseMats( iqmData_t *data, int frame, int oldframe,
-			      float backlerp, float *poseMats ) {
+			      float backlerp, int poseCount, float *poseMats ) {
 	iqmTransform_t relativeJoints[IQM_MAX_JOINTS];
 	iqmTransform_t *relativeJoint;
 	const iqmTransform_t *pose;
@@ -1262,7 +1262,7 @@ static void ComputePoseMats( iqmData_t *data, int frame, int oldframe,
 	// copy or lerp animation frame pose
 	if ( oldframe == frame ) {
 		pose = &data->poses[frame * data->num_poses];
-		for ( i = 0; i < data->num_poses; i++, pose++, relativeJoint++ ) {
+		for ( i = 0; i < poseCount; i++, pose++, relativeJoint++ ) {
 			VectorCopy( pose->translate, relativeJoint->translate );
 			QuatCopy( pose->rotate, relativeJoint->rotate );
 			VectorCopy( pose->scale, relativeJoint->scale );
@@ -1271,7 +1271,7 @@ static void ComputePoseMats( iqmData_t *data, int frame, int oldframe,
 		lerp = 1.0f - backlerp;
 		pose = &data->poses[frame * data->num_poses];
 		oldpose = &data->poses[oldframe * data->num_poses];
-		for ( i = 0; i < data->num_poses; i++, oldpose++, pose++, relativeJoint++ ) {
+		for ( i = 0; i < poseCount; i++, oldpose++, pose++, relativeJoint++ ) {
 			relativeJoint->translate[0] = oldpose->translate[0] * backlerp + pose->translate[0] * lerp;
 			relativeJoint->translate[1] = oldpose->translate[1] * backlerp + pose->translate[1] * lerp;
 			relativeJoint->translate[2] = oldpose->translate[2] * backlerp + pose->translate[2] * lerp;
@@ -1289,7 +1289,7 @@ static void ComputePoseMats( iqmData_t *data, int frame, int oldframe,
 	jointParent = data->jointParents;
 	invBindMat = data->invBindJoints;
 	poseMat = poseMats;
-	for ( i = 0; i < data->num_poses; i++, relativeJoint++, jointParent++, invBindMat += 12, poseMat += 12 ) {
+	for ( i = 0; i < poseCount; i++, relativeJoint++, jointParent++, invBindMat += 12, poseMat += 12 ) {
 		float mat1[12], mat2[12];
 
 		JointToMatrix( relativeJoint->rotate, relativeJoint->scale, relativeJoint->translate, mat1 );
@@ -1303,29 +1303,6 @@ static void ComputePoseMats( iqmData_t *data, int frame, int oldframe,
 		}
 	}
 }
-
-static void ComputeJointMats( iqmData_t *data, int frame, int oldframe,
-			      float backlerp, float *mat ) {
-	float	*mat1;
-	int	i;
-
-	if ( data->num_poses == 0 ) {
-		Com_Memcpy( mat, data->bindJoints, data->num_joints * 12 * sizeof(float) );
-		return;
-	}
-
-	ComputePoseMats( data, frame, oldframe, backlerp, mat );
-
-	for( i = 0; i < data->num_joints; i++ ) {
-		float outmat[12];
-		mat1 = mat + 12 * i;
-
-		Com_Memcpy(outmat, mat1, sizeof(outmat));
-
-		Matrix34Multiply( outmat, data->bindJoints + 12*i, mat1 );
-	}
-}
-
 
 /*
 =================
@@ -1380,7 +1357,7 @@ void RB_IQMSurfaceAnim( const surfaceType_t *surface ) {
 
 	if ( data->num_poses > 0 ) {
 		// compute interpolated joint matrices
-		ComputePoseMats( data, frame, oldframe, backlerp, poseMats );
+		ComputePoseMats( data, frame, oldframe, backlerp, data->num_poses, poseMats );
 
 		// compute vertex blend influence matricies
 		for( i = 0; i < surf->num_influences; i++ ) {
@@ -1546,7 +1523,8 @@ void RB_IQMSurfaceAnim( const surfaceType_t *surface ) {
 int R_IQMLerpTag( orientation_t *tag, iqmData_t *data,
 		  int startFrame, int endFrame, 
 		  float frac, const char *tagName ) {
-	float	jointMats[IQM_MAX_JOINTS * 12];
+	float jointMat[12];
+	const float *matrix;
 	int	joint;
 	char	*names = data->jointNames;
 
@@ -1562,20 +1540,29 @@ int R_IQMLerpTag( orientation_t *tag, iqmData_t *data,
 		return qfalse;
 	}
 
-	ComputeJointMats( data, startFrame, endFrame, frac, jointMats );
+	if ( data->num_poses ) {
+		float poseMats[IQM_MAX_JOINTS * 12];
 
-	tag->axis[0][0] = jointMats[12 * joint + 0];
-	tag->axis[1][0] = jointMats[12 * joint + 1];
-	tag->axis[2][0] = jointMats[12 * joint + 2];
-	tag->origin[0] = jointMats[12 * joint + 3];
-	tag->axis[0][1] = jointMats[12 * joint + 4];
-	tag->axis[1][1] = jointMats[12 * joint + 5];
-	tag->axis[2][1] = jointMats[12 * joint + 6];
-	tag->origin[1] = jointMats[12 * joint + 7];
-	tag->axis[0][2] = jointMats[12 * joint + 8];
-	tag->axis[1][2] = jointMats[12 * joint + 9];
-	tag->axis[2][2] = jointMats[12 * joint + 10];
-	tag->origin[2] = jointMats[12 * joint + 11];
+		// IQM stores parents before children. Later joints cannot affect this tag.
+		ComputePoseMats( data, startFrame, endFrame, frac, joint + 1, poseMats );
+		Matrix34Multiply( poseMats + 12 * joint, data->bindJoints + 12 * joint, jointMat );
+		matrix = jointMat;
+	} else {
+		matrix = data->bindJoints + 12 * joint;
+	}
+
+	tag->axis[0][0] = matrix[0];
+	tag->axis[1][0] = matrix[1];
+	tag->axis[2][0] = matrix[2];
+	tag->origin[0] = matrix[3];
+	tag->axis[0][1] = matrix[4];
+	tag->axis[1][1] = matrix[5];
+	tag->axis[2][1] = matrix[6];
+	tag->origin[1] = matrix[7];
+	tag->axis[0][2] = matrix[8];
+	tag->axis[1][2] = matrix[9];
+	tag->axis[2][2] = matrix[10];
+	tag->origin[2] = matrix[11];
 
 	return qtrue;
 }
