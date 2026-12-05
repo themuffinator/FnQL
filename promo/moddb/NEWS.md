@@ -23,6 +23,10 @@ relevant downloads". They come from `release.moddb.*` in `release.json`.
 To change the live post, open its Edit page, replace the body with
 `out/news-launch.html` and save; the other fields keep their values.
 
+The title was reworded the same day (it no longer says "the Quake Live you
+already own"), and the preview image was redrawn. The URL slug keeps the
+old wording: changing it would break links to the post.
+
 ## Images
 
 ModDB features a post on its front page only if it has images or video and

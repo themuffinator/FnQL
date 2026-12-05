@@ -32,7 +32,7 @@ reach.
 The source uses a neutral title. If you are comfortable posting as the
 developer, a first-person one invites questions:
 
-- I've been building a modern engine for the Quake Live you already own: FnQL is out
+- I've been building a modern, open-source engine for Quake Live: FnQL is out
 - FnQL: Quake Live on a modern open-source engine. Same servers, same demos, better everything else
 
 ## After posting

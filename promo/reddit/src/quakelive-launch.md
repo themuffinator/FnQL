@@ -1,4 +1,4 @@
-FnQL: an open-source engine for the Quake Live you already own. It still joins retail servers (GLx/Vulkan, HDR, raw input, HRTF)
+FnQL: a modern, open-source engine for Quake Live. It still joins retail servers (GLx/Vulkan, HDR, raw input, HRTF)
 ---
 Hey all. FnQL is an open-source replacement engine for **retail Quake Live on Steam**. You keep your install, profile, configs and Workshop content: extract FnQL into the Quake Live folder and launch `fnql.exe` instead of the retail exe. `quakelive_steam.exe` keeps working beside it.
 

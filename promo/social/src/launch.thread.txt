@@ -1,6 +1,6 @@
 @image images/keyart/fnql-keyart-1920x1080.jpg
 @alt The FnQL logo over a Quake Live arena rendered by FnQL.
-FnQL {{release.version}} is out. It's an open-source engine for the Quake Live you already own on Steam: same servers, same demos, same Workshop maps, on a modern engine.
+FnQL {{release.version}} is out. It's a modern, open-source engine for Quake Live on Steam: same servers, same demos, same Workshop maps, on a modern engine.
 {{links.latest}}
 #QuakeLive #Quake #OpenSource
 ---

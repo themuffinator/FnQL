@@ -1,6 +1,6 @@
 ## FnQL 0.1.0.166 is out
 
-The open-source engine for the Quake Live you already own: it joins retail servers, hosts retail players, and keeps your demos, maps and Workshop content working.
+A modern, open-source engine for Quake Live: it joins retail servers, hosts retail players, and keeps your demos, maps and Workshop content working.
 
 **New in this release**
 - `com_maxfps 250x` works as it does in retail Quake Live: the value is kept and lifts the 250 FPS cap instead of being reset to 125, and other bounded game cvars accept trailing text the way retail does.

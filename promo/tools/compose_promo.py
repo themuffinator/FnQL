@@ -216,7 +216,7 @@ def release_preview() -> None:
     im = preview_frame(shot("fnql-hiddenfortress-rail.jpg"), (0.6, 0.5))
     paste_logo(im, 470, (64, 56))
     plate(im, ["RELEASE", rel["version"]], "FREE · OPEN SOURCE", 820, 118)
-    text(im, (76, 872), "THE ENGINE FOR THE QUAKE LIVE YOU OWN ON STEAM", 30, font=SUB, fill=(225, 225, 230), spacing=3)
+    text(im, (76, 872), "A MODERN, OPEN-SOURCE ENGINE FOR QUAKE LIVE", 30, font=SUB, fill=(225, 225, 230), spacing=3)
     disclaimer(im, 15)
     save(im, IMAGES / "previews" / "fnql-release-preview-1280x960.jpg")
 
@@ -231,8 +231,8 @@ def moddb_logo() -> None:
     lw = 700
     lh = round(LOGO.height * lw / LOGO.width)
     paste_logo(im, lw, (68, y - 40 - lh))
-    text(im, (82, y), "THE QUAKE LIVE YOU OWN.", size, fill=WHITE)
-    text(im, (82, y + gap), "REBUILT ENGINE.", size, fill=BRIGHT)
+    text(im, (82, y), "SAME GAME. SAME SERVERS.", size, fill=WHITE)
+    text(im, (82, y + gap), "BETTER ENGINE.", size, fill=BRIGHT)
     disclaimer(im, 15)
     save(im, IMAGES / "banners" / "fnql-moddb-logo-1280x960.jpg")
 
@@ -271,7 +271,7 @@ def square() -> None:
     im = darken(im, side_fade(w, w, 0.0, 0.5, 110))
     stripes(im, w - 150, 24, n=3, slant=-w * 0.18)
     paste_logo(im, 560, (64, 600))
-    text(im, (76, 940), "THE QUAKE LIVE YOU OWN. REBUILT ENGINE.", 34, font=SUB, fill=(230, 230, 235), spacing=2)
+    text(im, (76, 940), "SAME GAME. SAME SERVERS. BETTER ENGINE.", 34, font=SUB, fill=(230, 230, 235), spacing=2)
     save(im, IMAGES / "banners" / "fnql-square-1080.jpg")
 
 

@@ -1,8 +1,8 @@
-===== 1/5 · 241 chars
+===== 1/5 · 228 chars
 [image images/keyart/fnql-keyart-1920x1080.jpg]
 [alt The FnQL logo over a Quake Live arena rendered by FnQL.]
 
-FnQL 0.1.0.166 is out: an open-source engine for the Quake Live you already own on Steam. It joins retail servers, hosts retail players, plays your demos, and adds GLx/Vulkan, HDR, raw input and HRTF audio. #QuakeLive
+FnQL 0.1.0.166 is out: a modern, open-source engine for Quake Live on Steam. It joins retail servers, hosts retail players, plays your demos, and adds GLx/Vulkan, HDR, raw input and HRTF audio. #QuakeLive
 https://github.com/themuffinator/FnQL/releases/latest
 
 ===== 2/5 · 174 chars

@@ -1,5 +1,5 @@
-> **New to FnQL?** FnQL is an open-source replacement engine for the Quake
-> Live you already own on Steam. It joins retail servers, plays your `.dm_91`
+> **New to FnQL?** FnQL is an open-source replacement engine for Quake Live
+> on Steam. It joins retail servers, plays your `.dm_91`
 > demos and keeps the WebUI and Workshop working, then adds GLx and Vulkan
 > renderers, HDR, player highlighting, Quake Live's own raw mouse maths and
 > HRTF audio. **Install:** extract the `windows-msvc-x86.zip` into your Quake

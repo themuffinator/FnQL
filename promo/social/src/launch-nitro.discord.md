@@ -1,5 +1,5 @@
 # FnQL {{release.version}}
-### A modern, open-source engine for the Quake Live you already own
+### A modern, open-source engine for Quake Live
 
 FnQL replaces only the engine of your Steam copy of Quake Live. Your install, profile, configs and Workshop content stay where they are; extract FnQL into the Quake Live folder, leave Steam running and launch `fnql.exe`. `quakelive_steam.exe` keeps working beside it.
 

@@ -12,6 +12,12 @@ Images 1–22 went up on 2026-12-05 through the summary page's dropzone (see
 https://www.moddb.com/mods/fnql/images/fnql-hidden-fortress-vulkan. The key
 art (23) goes up last, so it leads the gallery.
 
+A gallery image can be replaced in place from its edit page (the file
+field), which keeps its slug and position; ModDB then stores the file with a
+`.1` suffix, so update its `file` in `gallery.json` and rebuild the posts
+that embed it. The key art was replaced this way on 2026-12-05, when its
+line became "Same game. Same servers. Better engine."
+
 | Order | File (`../images/`) | Title | Description | Embedded in |
 | --- | --- | --- | --- | --- |
 | 1 | `diagrams/fnql-lockstep.png` | The lockstep rig | One server, one script, two game modules: how FnQL-game is compared with retail frame by frame. | Frame by frame |
@@ -36,7 +42,7 @@ art (23) goes up last, so it leads the gallery.
 | 20 | `features/fnql-feature-highlight-team.jpg` | Team highlighting | Team-coloured highlighting in a Thunderstruck TDM, seen from the blue team. | See them first |
 | 21 | `features/fnql-feature-highlight-modes.jpg` | Player highlighting modes | Rim light, outline or both, in your own colours. Same frame in every panel. | News, See them first |
 | 22 | `screenshots/fnql-hiddenfortress-rail.jpg` | Hidden Fortress (Vulkan) | A railgun shot cuts across the atrium. | |
-| 23 | `keyart/fnql-keyart-1920x1080.jpg` | FnQL | An open-source engine for the Quake Live you already own. | News |
+| 23 | `keyart/fnql-keyart-1920x1080.jpg` | FnQL | Same game. Same servers. Better engine. | News |
 
 The feature comparisons (16–21) show one moment of play with only the
 feature changed. Keep their captions: the dynamic-light image uses test

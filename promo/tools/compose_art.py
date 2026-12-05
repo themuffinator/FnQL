@@ -16,8 +16,10 @@ Quake Live mesh plate (see mesh()), used their committed copies:
 images/screenshots/fnql-hiddenfortress-rail.jpg, fnql-overkill-glx.jpg and
 fnql-highlight.jpg. That thumb shows Thunderstruck's QUAKE LIVE billboard, so
 the thumbnail was redrawn the same day from fnql-hiddenfortress-rail.jpg, the
-only logo-free shot with players in it (LOGO_FREE in compose_promo.py). The
-ModDB header is drawn by compose_promo.py.
+only logo-free shot with players in it (LOGO_FREE in compose_promo.py). Later
+that day the key art's line "THE QUAKE LIVE YOU OWN. REBUILT ENGINE." became
+"SAME GAME. SAME SERVERS. BETTER ENGINE." (promo/MESSAGING.md). The ModDB
+header is drawn by compose_promo.py.
 """
 import os
 import sys
@@ -156,8 +158,8 @@ def keyart(bg, out, w=1920, h=1080, focus=(0.6, 0.5)):
     s = w / 1920
     lw, lh = paste_logo(im, int(760 * s), (int(110 * s), int(250 * s)))
     y = int(250 * s) + lh + int(40 * s)
-    text(im, (int(122 * s), y), "THE QUAKE LIVE YOU OWN.", int(62 * s), fill=WHITE)
-    text(im, (int(122 * s), y + int(78 * s)), "REBUILT ENGINE.", int(62 * s), fill=BRIGHT)
+    text(im, (int(122 * s), y), "SAME GAME. SAME SERVERS.", int(62 * s), fill=WHITE)
+    text(im, (int(122 * s), y + int(78 * s)), "BETTER ENGINE.", int(62 * s), fill=BRIGHT)
     text(im, (int(126 * s), y + int(178 * s)),
          "GLX · VULKAN · HDR · RAW INPUT · HRTF · OPEN SOURCE", int(26 * s), font=SUB,
          fill=(225, 225, 230), spacing=int(4 * s))

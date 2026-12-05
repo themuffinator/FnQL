@@ -11,8 +11,7 @@ about the launch release and its known limitations are in
 
 ## Positioning
 
-**One line (10 words):** A modern, open-source engine for the Quake Live you
-already own.
+**One line (9 words):** A modern, open-source engine for Quake Live on Steam.
 
 **Short pitch (about 30 words):** FnQL is an open-source replacement engine for
 retail Quake Live on Steam. It keeps the game you know (servers, demos, maps,
@@ -32,9 +31,13 @@ only your own Steam copy of Quake Live.
 
 Pick one per surface; don't stack them.
 
+Don't lead with "the Quake Live you already own": the maintainer finds it
+reads oddly (2026-12-05). Say "Quake Live on Steam", and state the
+requirement plainly where it matters ("needs your own Steam copy of Quake
+Live").
+
 - Quake Live, rebuilt for today. Still Quake Live.
 - Same game. Same servers. Better engine.
-- The engine Quake Live deserves, for the copy you already own.
 - Modern engine. Retail rules.
 
 ## Key messages

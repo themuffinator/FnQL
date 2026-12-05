@@ -1,1 +1,1 @@
-FnQL: an open-source engine for the Quake Live you already own (trailer)
+FnQL: Quake Live on a modern, open-source engine (trailer)

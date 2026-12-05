@@ -1,47 +1,56 @@
-[h1]FnQL: a modern, open-source engine for the Quake Live you already own[/h1]
+[h1]FnQL: Quake Live on a modern engine[/h1]
 
-FnQL is an open-source replacement engine for the Steam release of Quake Live. You keep your install, profile, configs and Workshop content; FnQL only swaps the engine. Retail compatibility comes first, and everything else is built on top of it.
+Hi all. FnQL is a free, open-source replacement engine for Quake Live on Steam, and release {{release.version}} is out today. It swaps out the engine and nothing else: your install, profile, configs, demos and Workshop maps stay where they are, and quakelive_steam.exe keeps working beside it. Retail compatibility comes first, and everything else is built on top of it.
 
 [h2]Still Quake Live[/h2]
 [list]
-[*][b]Join retail servers[/b]: FnQL speaks Quake Live's protocol 91.
-[*][b]Host retail players[/b]: retail clients join FnQL servers hosted on Windows and see exactly what a retail server sends.
-[*][b]Your content works[/b]: .dm_91 demos, BSP v47 maps, factories, player profiles, the WebUI menus, Steam integration and Workshop downloads.
-[*][b]Real Steam authentication[/b]: session tickets go through Steam's normal path and are never faked.
+[*][b]Join retail servers.[/b] FnQL speaks Quake Live's protocol 91.
+[*][b]Host retail players.[/b] Retail clients join FnQL servers hosted on Windows and get exactly what a retail server would send them.
+[*][b]Your content keeps working:[/b] .dm_91 demos, BSP v47 maps, factories, player profiles, the WebUI menus, Steam integration and Workshop downloads.
+[*][b]Real Steam authentication.[/b] Session tickets go through Steam's normal path. FnQL never fakes one.
 [/list]
 
-[h2]A better engine underneath[/h2]
+[h2]What changes[/h2]
 [list]
 [*][b]GLx and Vulkan renderers[/b] with HDR, MSAA and supersampling, render scaling, bloom, tone mapping, soft particles, enhanced liquids and per-map fog.
-[*][b]Lighting[/b]: shadow-mapped dynamic lights, and sun shadows from each map's own sky.
-[*][b]Raw mouse input[/b] with Quake Live's own CPI scaling and acceleration, so your sensitivity carries over. The classic Quake3e and ioquake3 mouse styles remain available.
-[*][b]Optional player highlighting[/b]: rim light, outlines or both, in your own enemy and team colours. Cel shading too.
-[*][b]OpenAL audio[/b] with HRTF for headphones, surround, reverb and occlusion, with the classic mixer as a fallback.
-[*][b]A modern console[/b]: scalable text, mouse selection, clipboard, live command, cvar and map completion.
-[*][b]High-resolution and high-refresh displays[/b], borderless and windowed modes, fast Alt+Enter, lower background CPU.
-[*][b]Capture tools[/b]: PNG, TGA, JPEG and BMP screenshots at any size, cubemaps and FFmpeg video piping.
+[*][b]Lighting:[/b] shadow-mapped dynamic lights, and sun shadows from each map's own sky. All of it can be switched off for the classic look.
+[*][b]Raw mouse input[/b] with Quake Live's own CPI scaling and acceleration maths, so your sensitivity carries over unchanged.
+[*][b]Player highlighting[/b], if you want it: rim light, outlines or both, in your own enemy and team colours.
+[*][b]OpenAL audio[/b] with HRTF for headphones, surround, reverb and occlusion.
+[*][b]A proper console:[/b] scalable text, mouse selection, clipboard, and live command, cvar and map completion.
+[*][b]Modern displays:[/b] high refresh rates, high DPI, borderless and windowed modes, fast Alt+Enter and less CPU use in the background.
+[*][b]Capture tools:[/b] screenshots at any size, cubemaps and FFmpeg video piping.
 [/list]
 
 [h2]Open game modules[/h2]
-FnQL runs the open-source FnQL-game modules by default: servers host its game module and players get its cgame and UI. On retail servers FnQL loads the retail cgame and UI, and one cvar per slot brings back retail's modules anywhere (vm_gameProvider retail, and the vm_cgameProvider and vm_uiProvider equivalents).
+FnQL ships with the open-source FnQL-game modules, rewritten from observed retail behaviour and checked against the retail server module frame by frame. Servers host its game module and players get its client game and UI; on retail servers FnQL loads the retail ones. If you'd rather run retail's modules everywhere, one cvar per slot brings them back (vm_gameProvider retail, and the vm_cgameProvider and vm_uiProvider equivalents).
 
 [h2]New in {{release.version}}[/h2]
 {{whats_new}}
 
 [h2]Install[/h2]
 [olist]
-[*]Launch retail Quake Live once so Steam creates your profile.
-[*]Download the Windows package ([b]{{release.packages.windows.file}}[/b], {{release.packages.windows.size_mb}} MB) from [url={{links.latest}}]the latest release on GitHub[/url].
-[*]Extract it into your Quake Live folder (right-click Quake Live in your library, then Manage, then Browse local files).
-[*]Leave Steam running and launch fnql.exe. quakelive_steam.exe keeps working as before.
+[*]Launch retail Quake Live once, so Steam creates your profile.
+[*]Download the Windows package ([b]{{release.packages.windows.file}}[/b], {{release.packages.windows.size_mb}} MB) from [url={{links.latest}}]GitHub[/url] or [url={{release.moddb.windows}}]ModDB[/url].
+[*]In your library, right-click Quake Live, choose Manage, then Browse local files, and extract the zip there.
+[*]Leave Steam running and launch fnql.exe.
 [/olist]
 
-[h2]What's in the package[/h2]
-The engine is GPL-2.0. The Windows package also includes a small compiled, closed-source Steam bridge (fnql_steam.dll) that talks to the steam_api.dll from your own install. No package contains Valve's files or any Quake Live content. Official packages are the Windows x86 client and a Linux i686 dedicated server, which has no Steam integration yet.
+[h2]Straight answers[/h2]
+[list]
+[*][b]Platforms:[/b] the official packages are the Windows x86 client and a Linux i686 dedicated server. The Linux server has no Steam integration yet, so it isn't listed in the server browser and players connect by address. For a listed server today, host on Windows.
+[*][b]What's closed:[/b] the engine is GPL-2.0. The Windows package also carries a small compiled Steam bridge (fnql_steam.dll) that talks to the steam_api.dll from your own install.
+[*][b]What's included:[/b] no Valve files and no Quake Live content. You need your own Steam copy of the game.
+[*][b]What's unfinished:[/b] FnQL-game's milestones are tracked in public. Bots in some modes still part from retail after 20 to 40 seconds, and a few client-game cvars remain open.
+[/list]
 
+[h2]Links[/h2]
 Source code (GPL-2.0): [url={{links.repo}}]github.com/themuffinator/FnQL[/url]
 Release notes: [url={{release.notes_url}}]FnQL {{release.version}} on GitHub[/url]
+ModDB: [url={{links.moddb}}]moddb.com/mods/fnql[/url]
 Bug reports: [url={{links.issues}}]GitHub issues[/url]
 Community Discord: [url={{links.discord}}]join here[/url]
+
+FnQL stands on the work of id Software, ioquake3, Quake3e and FnQ3, and on everyone who kept Quake Live alive. Thanks for reading, and see you on the servers.
 
 [i]FnQL is an independent project and is not affiliated with, endorsed by, or sponsored by id Software, Bethesda, ZeniMax Media, or Valve. Quake, Quake III Arena, and Quake Live are trademarks of their respective owners. A legitimate Steam copy of Quake Live is required; FnQL ships no retail game content.[/i]

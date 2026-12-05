@@ -1,6 +1,6 @@
 ## FnQL {{release.version}} is out
 
-The open-source engine for the Quake Live you already own: it joins retail servers, hosts retail players, and keeps your demos, maps and Workshop content working.
+A modern, open-source engine for Quake Live: it joins retail servers, hosts retail players, and keeps your demos, maps and Workshop content working.
 
 **New in this release**
 {{whats_new}}

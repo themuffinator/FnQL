@@ -48,8 +48,8 @@ piping (see `docs/SCREENSHOTS.md`).
 | # | Time | Shot | On-screen text |
 | --- | --- | --- | --- |
 | 1 | 0:00–0:04 | Black, fn emblem animates in | — |
-| 2 | 0:04–0:10 | Slow fly-through of Cure (GLx, HDR bloom on the windows) | **The Quake Live you own.** |
-| 3 | 0:10–0:16 | Fast gameplay on Thunderstruck: rocket jumps, explosions | **Rebuilt engine.** |
+| 2 | 0:04–0:10 | Slow fly-through of Cure (GLx, HDR bloom on the windows) | **Still Quake Live.** |
+| 3 | 0:10–0:16 | Fast gameplay on Thunderstruck: rocket jumps, explosions | **Better engine.** |
 | 4 | 0:16–0:22 | Hidden Fortress, Japanese Castles: architecture under Vulkan | **GLx · Vulkan · HDR · MSAA** |
 | 5 | 0:22–0:30 | Gameplay with player highlighting on | **See every player** |
 | 6 | 0:30–0:38 | Server browser → join a retail server → in game | **Joins retail servers. Hosts retail players.** |
@@ -73,7 +73,7 @@ seconds long, so the description's chapters group the shots:
 
 | Chapter | Shots |
 | --- | --- |
-| 0:00 The Quake Live you own | 1–2 |
+| 0:00 Still Quake Live | 1–2 |
 | 0:10 GLx, Vulkan and HDR | 3–4 |
 | 0:22 Player highlighting and retail servers | 5–6 |
 | 0:38 Console and demos | 7–8 |

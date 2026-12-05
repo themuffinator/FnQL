@@ -1,1 +1,1 @@
-FnQL: open-source engine for Quake Live (joins retail servers, GLx/Vulkan, HDR, raw input, HRTF)
+FnQL {{release.version}}: a modern, open-source engine for Quake Live (joins retail servers)
