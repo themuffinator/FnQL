@@ -1729,23 +1729,6 @@ void SV_DirectConnect( const netadr_t *from ) {
 		return;
 	}
 
-	// check for concurrent connections
-	n = 0;
-	for ( const client_t &client : SV_Clients() ) {
-		const netadr_t *addr = &client.netchan.remoteAddress;
-		if ( addr->type != NA_BOT && NET_CompareBaseAdr( addr, from ) ) {
-			if ( client.state >= CS_CONNECTED && !client.justConnected ) {
-				if ( ++n >= sv_maxclientsPerIP->integer ) {
-					// avoid excessive outgoing traffic
-					if ( !SVC_RateLimit( &bucket, 10, 200 ) ) {
-						NET_OutOfBandPrint( NS_SERVER, from, "print\nToo many connections.\n" );
-					}
-					return;
-				}
-			}
-		}
-	}
-
 	// verify challenge in first place
 	info = Cmd_Argv( 1 );
 	v = Info_ValueForKey( info, "challenge" );
@@ -1817,6 +1800,42 @@ void SV_DirectConnect( const netadr_t *from ) {
 		return;
 	}
 	qport = SV_ParseInt( v );
+
+	// Protocol 91 sends snapshots to the UDP endpoint, without a destination
+	// qport. A restarted process can bind the same socket with a new qport.
+	// Keep the previous slot through slot selection and platform authentication.
+	client_t *restartSlot = nullptr;
+	const bool retailUdp = cl_proto == QL_RETAIL_PROTOCOL_VERSION &&
+		( from->type == NA_IP
+#ifdef USE_IPV6
+		  || from->type == NA_IP6
+#endif
+		);
+	n = 0;
+	for ( client_t &client : SV_Clients() ) {
+		if ( client.state == CS_FREE || client.netchan.remoteAddress.type == NA_BOT ||
+			!NET_CompareBaseAdr( from, &client.netchan.remoteAddress ) ) {
+			continue;
+		}
+		if ( NET_CompareAdr( from, &client.netchan.remoteAddress ) ) {
+			if ( client.netchan.qport == qport ) {
+				continue;
+			}
+			if ( retailUdp && client.netchan.wireProfile == NETCHAN_WIRE_QL_RETAIL ) {
+				restartSlot = &client;
+				continue;
+			}
+		}
+		if ( client.state >= CS_CONNECTED && !client.justConnected ) {
+			++n;
+		}
+	}
+	if ( n >= sv_maxclientsPerIP->integer ) {
+		if ( !SVC_RateLimit( &bucket, 10, 200 ) ) {
+			NET_OutOfBandPrint( NS_SERVER, from, "print\nToo many connections.\n" );
+		}
+		return;
+	}
 
 	// if "client" is present in userinfo and it is a modern client
 	// then assume it can properly decode long strings and protocol extensions
@@ -1956,6 +1975,11 @@ void SV_DirectConnect( const netadr_t *from ) {
 		startIndex = sv_privateClients->integer;
 	}
 
+	if ( restartSlot && SV_ClientIndex( restartSlot ) >= startIndex ) {
+		newcl = restartSlot;
+		goto gotnewcl;
+	}
+
 	if ( newcl && SV_ClientIndex( newcl ) >= startIndex && newcl->state == CS_FREE ) {
 		Com_Printf( "%s: reuse slot %i\n", NET_AdrToString( from ), SV_ClientIndex( newcl ) );
 		goto gotnewcl;
@@ -2074,6 +2098,20 @@ gotnewcl:
 			}
 		}
 		fnql::server::auth::SecureErase( &auth, sizeof( auth ) );
+	}
+
+	if ( restartSlot ) {
+		const int oldSlot = SV_ClientIndex( restartSlot );
+		Com_Printf( "Client restart: slot %d -> %d, qport %d -> %d\n",
+			oldSlot, SV_ClientIndex( newcl ), restartSlot->netchan.qport, qport );
+		if ( restartSlot->state >= CS_CONNECTED ) {
+			VM_Call( gvm, 1, GAME_CLIENT_DISCONNECT, oldSlot );
+			SV_FreeClient( restartSlot );
+		}
+		if ( restartSlot != newcl ) {
+			*restartSlot = {};
+			restartSlot->lastDisconnectTime = svs.time;
+		}
 	}
 
 	// build a new connection
