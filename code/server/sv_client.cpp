@@ -1675,6 +1675,18 @@ static void SV_ProcessEventDocument( std::uint64_t identity, const char *eventNa
 }
 
 
+static void SV_ReleaseRestartSlot( client_t *previous, client_t *replacement, int qport ) {
+	const int oldSlot = SV_ClientIndex( previous );
+	Com_Printf( "Client restart: slot %d -> %d, qport %d -> %d\n",
+		oldSlot, SV_ClientIndex( replacement ), previous->netchan.qport, qport );
+	if ( previous->state >= CS_CONNECTED ) {
+		VM_Call( gvm, 1, GAME_CLIENT_DISCONNECT, oldSlot );
+		SV_FreeClient( previous );
+	}
+	*previous = {};
+	previous->lastDisconnectTime = svs.time;
+}
+
 /*
 ==================
 SV_DirectConnect
@@ -2079,6 +2091,13 @@ gotnewcl:
 			if ( hasRetailAuth ) {
 				retailSteamId = auth.steamId;
 				if ( providerAvailable ) {
+					// Steam allows one ticket session per account. Retire the verified
+					// session at this endpoint before starting its replacement.
+					if ( restartSlot && restartSlot->platformAuthTicketSession &&
+						restartSlot->platformAuthValidated && restartSlot->platformSteamIdValue == auth.steamId ) {
+						SV_ReleaseRestartSlot( restartSlot, newcl, qport );
+						restartSlot = nullptr;
+					}
 					const fnqlSteamResult_t result = FNQL_Steam_BeginAuthSession(
 						auth.ticket.data(), static_cast<std::uint32_t>( auth.ticketBytes ),
 						auth.steamId );
@@ -2101,17 +2120,7 @@ gotnewcl:
 	}
 
 	if ( restartSlot ) {
-		const int oldSlot = SV_ClientIndex( restartSlot );
-		Com_Printf( "Client restart: slot %d -> %d, qport %d -> %d\n",
-			oldSlot, SV_ClientIndex( newcl ), restartSlot->netchan.qport, qport );
-		if ( restartSlot->state >= CS_CONNECTED ) {
-			VM_Call( gvm, 1, GAME_CLIENT_DISCONNECT, oldSlot );
-			SV_FreeClient( restartSlot );
-		}
-		if ( restartSlot != newcl ) {
-			*restartSlot = {};
-			restartSlot->lastDisconnectTime = svs.time;
-		}
+		SV_ReleaseRestartSlot( restartSlot, newcl, qport );
 	}
 
 	// build a new connection
