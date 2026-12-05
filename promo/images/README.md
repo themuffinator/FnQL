@@ -2,8 +2,9 @@
 
 All screenshots were rendered by FnQL itself on 2026-11-17, using the
 windowless client (`com_headless 2`) on a legitimate Steam install of
-Quake Live. Nothing was painted over or retouched; key art and banners add
-only the FnQL logo, text and red accent stripes.
+Quake Live. Nothing was painted over or retouched. Key art, banners,
+previews and cards add only the FnQL logo, text, red accent stripes and the
+mesh plate described under [Visual identity](#visual-identity).
 
 ## Screenshots (`screenshots/`)
 
@@ -68,7 +69,8 @@ Captioning rules for these:
 | --- | --- | --- |
 | `keyart/fnql-keyart-1920x1080.jpg` | 1920×1080 | Hero image: ModDB article header, Reddit, press kit, Steam guide |
 | `keyart/fnql-keyart-1280x720.jpg` | 1280×720 | Smaller hero for social posts |
-| `banners/fnql-moddb-header-1200x300.jpg` | 1200×300 | ModDB page header |
+| `banners/fnql-moddb-header-950x150.jpg` | 950×150 | ModDB page header. ModDB draws the page title over its lower left, so that corner stays plain |
+| `banners/fnql-square-1080.jpg` | 1080×1080 | Square post image (Instagram, Mastodon, Discord embeds, avatars where a logo is too small) |
 | `banners/fnql-x-header-1500x500.jpg` | 1500×500 | X / Bluesky / Mastodon profile header |
 | `banners/fnql-og-1200x630.jpg` | 1200×630 | Link-preview image (Open Graph) for a website or press kit |
 | `banners/fnql-discord-banner-960x540.jpg` | 960×540 | Discord server banner / invite splash |
@@ -77,6 +79,70 @@ Captioning rules for these:
 
 Platforms change their recommended sizes from time to time; check the
 upload form, and recrop from the 1920×1080 key art if needed.
+
+`../tools/compose_art.py` draws the key art, the X, link-preview, Discord
+and Steam banners and the YouTube thumbnail from screenshots;
+`../tools/compose_promo.py` draws the ModDB header and the square image,
+along with everything below.
+
+## Previews (`previews/`)
+
+ModDB lists posts with a 4:3 preview image, shown small, so each one is a
+plate with a two-line headline and room to read at thumbnail size.
+
+| File | Use |
+| --- | --- |
+| `fnql-release-preview-1280x960.jpg` | ModDB launch news and both file pages. Carries the version from `release.json`: redraw after every re-pin |
+| `fnql-article-same-game-same-servers-1280x960.jpg` | Feature "Same game, same servers" |
+| `fnql-article-see-them-first-1280x960.jpg` | Feature "See them first" |
+| `fnql-article-host-it-1280x960.jpg` | Feature "Host it" |
+| `fnql-article-feel-1280x960.jpg` | Feature "Feel the difference" |
+| `fnql-article-proving-parity-1280x960.jpg` | Feature "Frame by frame" |
+
+## Diagrams (`diagrams/`)
+
+1600×900 PNGs, drawn so the smallest label is still readable when ModDB
+shrinks an embed to 620 pixels wide.
+
+| File | Shows | Used in |
+| --- | --- | --- |
+| `fnql-lineage.png` | id's GPL Quake III → ioquake3 → Quake3e → FnQ3 → FnQL, and FnQL-game from baseq3a | Same game, same servers; press kit |
+| `fnql-interop.png` | FnQL and retail clients and servers in every pairing, with where Steam is validated | Same game, same servers; press kit |
+| `fnql-lockstep.png` | The lockstep differential: one server, one script, two game modules | Frame by frame; tech write-up; press kit |
+
+## Cards (`cards/`)
+
+1600×900 cards for social posts: a screenshot with a two-line headline, a
+one-line summary and, where it helps, the cvar to try. The capture card uses
+a collage of six shots.
+
+| File | Use |
+| --- | --- |
+| `fnql-whats-new-1600x900.jpg` | The release's headlines from `release.json`, for launch posts. Redraw after every re-pin |
+| `fnql-spotlight-<theme>-1600x900.jpg` | One per spotlight in `social/out/spotlights.thread.txt`: renderers, mouse, audio, highlighting, console, capture, server, fnql-game |
+
+Redraw any group with `python tools/compose_promo.py <group>` (from
+`promo/`), where the group is `header`, `square`, `previews`, `diagrams` or
+`cards`; with no group it draws them all.
+
+## Visual identity
+
+- **Mesh plate.** Retail Quake Live's menus sit on a charcoal plate punched
+  with staggered round holes, darker toward the middle. FnQL's art uses the
+  same look as its ground: `mesh()` in `compose_art.py` draws it from
+  scratch, and `presskit.html` reproduces it in CSS. Never copy a retail
+  texture or screenshot of retail's menus into FnQL art.
+- **Red accent.** FnQL red `#D0141B` for bars and stripes, `#FF3B30` for
+  highlighted words.
+- **Type.** Montserrat ExtraBold Italic for headlines, Bahnschrift for
+  labels and taglines, Consolas for commands.
+- **No Quake Live logo** anywhere in FnQL art, and every hero image carries
+  the unofficial line. Several retail maps carry Quake Live signage (Almost
+  Lost, Campgrounds, Furious Heights, Japanese Castles, Lost World). Their
+  screenshots are fine in the gallery as untouched captures, but never
+  behind FnQL art: `compose_promo.py` only accepts the shots in its
+  `LOGO_FREE` list, and `compose_art.py` takes logo-free shots by
+  convention.
 
 ## Logo (`logo/`)
 

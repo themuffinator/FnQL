@@ -1,0 +1,82 @@
+<!--
+ModDB article: type Feature, category Graphics (or Client Side Coding).
+Drawn from: docs/VISUALS.md, docs/DISPLAY.md (Renderer Choice, Framebuffer Path,
+Dynamic Lighting And Shadowing, Cel Shading, Enhanced Liquids, Underwater View,
+Bloom), promo/images/README.md (how each comparison was shot), and renderer
+defaults in code/renderer/tr_init.c and code/renderervk/tr_init.c at 0.1.0.158.
+Upstream: the FnQ3 import (91c28d7) already carried cel shading, enemy
+highlighting, dynamic-light shadows, cascaded sun shadows and the HDR path.
+-->
+<p>Quake Live's look is the baseline in FnQL. A few quiet upgrades are on from the start, such as per-pixel dynamic lights and soft particles; almost everything else in this article is an extra you switch on yourself: player highlighting that makes opponents stand out against busy maps, cel shading, shadows from each map's own sun, and an HDR pipeline with bloom. Each one starts with a single console setting, and none of them touches demos, network traffic or game logic. They change how your client draws the frame, nothing more.</p>
+
+<p>Most of these effects were built upstream, in Quake3e and FnQ3, the engines FnQL descends from. FnQL carries them onto the retail Quake Live game, keeps them optional, and documents every setting in the <a href="{{links.display_doc}}">Display Guide</a> and the <a href="{{links.visuals_doc}}">Visuals Guide</a>.</p>
+
+<h2>Player highlighting: see them first</h2>
+
+<p>Player highlighting adds a pass over other players' models. <strong>cl_playerHighlight</strong> is a small bitmask: 1 draws a rim light, 2 draws a stencil outline, and 3 draws both. It is off by default. Your own model, corpses and the HUD head are never highlighted.</p>
+
+<!-- image: images/features/fnql-feature-highlight-modes.jpg | Player highlighting on one frame: off, rim light, outline, both, and a custom colour (Thunderstruck, Vulkan). -->
+
+<p>Colours follow the match. Team games use <strong>cl_playerHighlightRedColor</strong> and <strong>cl_playerHighlightBlueColor</strong>, free-for-all modes use <strong>cl_playerHighlightFreeColor</strong>, and each takes R G B values from 0 to 255. If you would rather colour by relationship than by team, set <strong>cl_playerHighlightEnemyColor</strong> and <strong>cl_playerHighlightTeammateColor</strong>: enemies get one colour and teammates another, whichever side you are on. Two intensity settings scale the rim and the outline separately, and <strong>cl_playerHighlightOutlineScale</strong> sets how thick the outline is (the default, 1.01, is deliberately thin). The same controls sit in the Team section of the settings menu.</p>
+
+<!-- image: images/features/fnql-feature-highlight-team.jpg | Team-coloured highlighting in a Thunderstruck TDM, seen from the blue team (cl_playerHighlight 3). -->
+
+<p>The outline needs a renderer with a stencil buffer, which GLx and Vulkan both provide. Highlighting is drawn late enough to stay visible over bloom.</p>
+
+<h2>Cel shading</h2>
+
+<p><strong>r_celShading 1</strong> turns model lighting into hard bands and draws a silhouette shell around players, weapons and moving brush models. <strong>r_celShadingSteps</strong> sets the number of bands, from 2 for a harsh comic look to 8 for something closer to normal lighting; the default is 4. A separate pass, <strong>r_celShadingWorld 1</strong>, finds depth edges in the map itself and inks them, without changing lightmaps or map data. The outline colour, thickness and opacity are all adjustable, and the first-person weapon has its own outline settings because it sits so close to the camera.</p>
+
+<!-- image: images/features/fnql-feature-celshading.jpg | Cel shading on Thunderstruck: banded model light, model outlines and world edge lines. Stronger than the defaults so it reads at thumbnail size: r_celShadingSteps 3, r_celOutlineScale 1.05, r_celShadingWorldWidth 3.5, r_celShadingWorldDepthThreshold 0.0008. -->
+
+<h2>Sun shadows from each map's own sky</h2>
+
+<p>Quake Live maps describe their sun in their sky shaders. With <strong>r_csmShadows 1</strong>, FnQL reads that direction, colour and strength and renders cascaded shadow maps from it, so the map geometry, players, items and moving platforms all cast shadows across the arena. Because the light comes from the map's own sun, the shadows take its colour: on Thunderstruck they have a green tint. Sun shadows are off by default and work on both GLx and Vulkan; <strong>r_csmResolution</strong> raises their sharpness from the default 1024. Both settings apply after a <strong>vid_restart</strong>.</p>
+
+<!-- image: images/features/fnql-feature-sun-shadows-action.jpg | Sun shadows in play: a player rocket-jumps over Thunderstruck and casts a shadow on the courtyard (r_csmShadows 1). -->
+
+<h2>Dynamic lights that cast shadows</h2>
+
+<p>Rockets, plasma and muzzle flashes light up the arena in Quake Live. FnQL renders those lights per pixel on world surfaces and models, and lets them cast shadow maps. Both are already on in a desktop build: <strong>r_dlightMode 2</strong> and <strong>r_dlightShadows 1</strong> are the defaults, with up to four shadow-casting lights per view at 256 pixels per shadow face. For crisper shadows, raise <strong>r_dlightShadowResolution</strong> (up to 1024) and lower <strong>r_dlightShadowMaxLights</strong>, so each light gets more of the shadow atlas.</p>
+
+<!-- image: images/features/fnql-feature-dlight-shadows.jpg | Shadow-mapped dynamic lights on the Campgrounds stage, shown with two r_dlightTest diagnostic test lights rather than weapon fire, without and with shadows. -->
+
+<p>A word on that comparison: it uses two test lights from the r_dlightTest diagnostic, placed where they show the effect clearly. In a real fight, weapon and projectile lights are small and brief, so their shadows are a subtle touch rather than the dramatic look in the picture.</p>
+
+<h2>HDR, bloom and tone mapping</h2>
+
+<p>FnQL renders through framebuffer objects by default (<strong>r_fbo 1</strong>), which is what makes the modern effects possible. <strong>r_hdr 1</strong> switches the scene to high-precision storage, <strong>r_bloom 1</strong> lets bright highlights glow, and <strong>r_tonemap</strong> picks the final curve: 0 keeps the classic look, 1 is Reinhard and 2 is a filmic ACES-fitted curve. Colour grading, exposure and bloom shape are all tunable. GLx leaves HDR and bloom off by default, so turn them on there yourself; the Vulkan renderer's defaults have both on. On an HDR monitor, Vulkan can also drive an HDR10 output with <strong>r_hdrDisplay 1</strong> when the display offers one.</p>
+
+<!-- image: images/features/fnql-feature-hdr.jpg | Cure's hall on GLx: classic SDR without bloom on the left, FnQL's HDR pipeline with bloom and the filmic tone curve on the right. -->
+
+<h2>GLx or Vulkan</h2>
+
+<p>FnQL ships two main renderers. <strong>GLx</strong> is the default: FnQL's modern OpenGL-lineage renderer, with the fullest set of bloom controls. <strong>Vulkan</strong>, which came to the id Tech 3 family through Quake3e, is the alternative. Switch with <strong>cl_renderer glx</strong> or <strong>cl_renderer vk</strong> and a <strong>vid_restart</strong>. Both offer multisample anti-aliasing (<strong>r_ext_multisample</strong> 2 to 16), supersampling (<strong>r_ext_supersample 1</strong>), anisotropic filtering and an internal render resolution separate from your window size. There is also an experimental RTX module for testers; where the GPU driver exposes no ray-tracing support, it renders with raster instead.</p>
+
+<!-- image: images/screenshots/fnql-cure-vk.jpg | Cure on the Vulkan renderer, with HDR, bloom and 8x MSAA. -->
+
+<h2>Water, slime, lava and smoke</h2>
+
+<p><strong>r_liquid 1</strong> adds refraction, a grazing-angle reflection and ripples to water; <strong>r_liquid 2</strong> extends it, more gently, to slime and lava. The map's own liquid shaders still draw on top, so the tint, scroll and animation stay as authored. <strong>r_underwater 1</strong> adds a warped, tinted view when your camera is submerged. Both are off by default and need a <strong>vid_restart</strong>. Soft particles are on from the start: smoke, explosions and rail trails fade where they meet walls and floors instead of clipping hard.</p>
+
+<h2>Try it</h2>
+
+<p>Open the console and enter any of these. Settings marked with a restart need <strong>vid_restart</strong> afterwards.</p>
+
+<ul>
+<li><strong>cl_playerHighlight 3</strong>: rim light and outline on other players.</li>
+<li><strong>cl_playerHighlightEnemyColor "255 128 96"</strong>: one colour for every enemy.</li>
+<li><strong>r_celShading 1</strong> and <strong>r_celShadingWorld 1</strong>: cel-shaded models and inked map edges.</li>
+<li><strong>r_csmShadows 1</strong>: sun shadows (restart).</li>
+<li><strong>r_dlightShadowResolution 1024</strong> and <strong>r_dlightShadowMaxLights 2</strong>: sharper dynamic-light shadows (restart).</li>
+<li><strong>r_hdr 1</strong>, <strong>r_bloom 1</strong> and <strong>r_tonemap 2</strong>: HDR with bloom and the filmic curve (restart).</li>
+<li><strong>r_ext_multisample 8</strong>: 8x MSAA (restart).</li>
+<li><strong>r_liquid 1</strong>: enhanced water (restart).</li>
+<li><strong>cl_renderer vk</strong>: try the Vulkan renderer (restart).</li>
+</ul>
+
+<p>Every screenshot in this article was rendered by FnQL on a retail Steam install of Quake Live, with only the named settings changed between the halves of each comparison. Nothing was retouched.</p>
+
+<p>Download FnQL {{release.version}} from <a href="{{links.latest}}">the latest release</a>, read the <a href="{{links.getting_started}}">install steps</a>, and report anything that looks wrong on the <a href="{{links.issues}}">issue tracker</a>.</p>
+
+<p><em>FnQL is an independent project and is not affiliated with, endorsed by, or sponsored by id Software, Bethesda, ZeniMax Media, or Valve. Quake, Quake III Arena, and Quake Live are trademarks of their respective owners. A legitimate Steam copy of Quake Live is required; FnQL ships no retail game content.</em></p>

@@ -1,0 +1,1 @@
+Rim lights and outlines that make every enemy stand out, cel shading, sun shadows, shadow-casting dynamic lights and HDR: a tour of the optional visuals FnQL adds to Quake Live, with the setting that switches each one on.

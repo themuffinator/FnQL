@@ -1,0 +1,79 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Running a Quake Live server? FnQL&#x27;s dedicated server is open source and hardened. Here&#x27;s where it stands for admins</title>
+<style>
+body { font: 15px/1.55 system-ui, sans-serif; max-width: 760px; margin: 32px auto; padding: 0 20px; color: #1a1a1b; }
+.bar { position: sticky; top: 0; background: #fff; padding: 10px 0; border-bottom: 1px solid #ddd; display: flex; gap: 8px; align-items: center; }
+button { font: inherit; padding: 6px 14px; border-radius: 16px; border: 1px solid #d0141b; background: #d0141b; color: #fff; cursor: pointer; }
+button.alt { background: #fff; color: #d0141b; }
+#status { color: #555; font-size: 13px; }
+h1.title { font-size: 20px; }
+code { background: #f2f2f2; padding: 0 3px; border-radius: 3px; }
+blockquote { border-left: 3px solid #ccc; margin-left: 0; padding-left: 12px; color: #444; }
+</style>
+</head>
+<body>
+<div class="bar">
+<button class="alt" data-copy="title">Copy title</button>
+<button data-copy="body">Copy body (rich text)</button>
+<span id="status">Paste the body into Reddit's Rich Text editor, not Markdown mode.</span>
+</div>
+<h1 class="title" id="title">Running a Quake Live server? FnQL&#x27;s dedicated server is open source and hardened. Here&#x27;s where it stands for admins</h1>
+<div id="body">
+<p>If you host Quake Live servers, FnQL might be worth a look. It's an open-source (GPL-2.0) engine for retail Quake Live, and its dedicated server is the part I'd most like admins to try and report on. Here's what works today and what doesn't yet.</p>
+<p><strong>Hosting for retail clients: Windows today.</strong> On a Windows host, <code>fnql.exe +set sv_serverType 2 +set dedicated 2 ...</code> with the bundled Steam provider (<code>fnql_steam.dll</code>, closed source, talking to the <code>steam_api.dll</code> from your own install) logs on to Steam as a game server and publishes to the server browser. Retail clients joining an FnQL server have been validated on exactly that setup, and they receive what a retail server would send them. FnQL players can negotiate extras with each other that retail peers never see.</p>
+<p><strong>Linux: no Steam yet.</strong> The Linux i686 dedicated server package has no Steam integration in this release: no GameServer logon, ticket validation, VAC, Steam server-browser listing or unattended Workshop downloads. Players connect by address. With retail's <code>qagamei386.so</code> it also produces no match stats; the default FnQL-game module does. Steam on the Linux server is a known gap, tracked in the server plan linked below.</p>
+<p><strong>What's in it for admins:</strong></p>
+<ul>
+<li><strong>Hostile content stays out:</strong> damaged or hostile maps, models, TGA images, RoQ videos and Ogg or WAV sounds in downloaded packages are refused at load instead of corrupting memory, and match statistics can't push script into the menu browser.</li>
+<li><strong>Stability:</strong> no crash when <code>killserver</code> or a failed map change arrives over rcon, and no ghost player after a refused Steam-ticket reconnect. On a Steam-published Windows host, player listings and voice keepalives survive <code>sv_idleRestart</code>, and a live <code>sv_maxclients</code> change doesn't trip up the Steam integration.</li>
+<li><strong>Fair access lists:</strong> players without a Steam identity each get their own anonymous id, so banning one doesn't ban all of them, and nobody can change the SteamID the game sees through userinfo.</li>
+<li><strong>Stats without libzmq:</strong> <code>+set sv_statsJournal matches.jsonl</code> appends every stats publication (kills, deaths, medals, player stats, the match report) as one JSON document per line in the home game directory. It works with FnQL-game everywhere, and with retail's game module on Windows.</li>
+<li><strong>ZMQ rcon that doesn't lock you out:</strong> monitoring tools on short-lived connections no longer use up the peer table.</li>
+<li><strong>Linux friendliness:</strong> clean shutdown on SIGTERM or SIGINT with <code>sv_idleExit 0</code>. The package is i686, so it can load retail's <code>qagamei386.so</code> directly when you choose the retail module.</li>
+<li><strong>Your choice of game module:</strong> the open-source FnQL-game module is the default, and <code>+set vm_gameProvider retail</code> keeps retail's.</li>
+<li><strong>More hardware:</strong> the dedicated server builds from source for Linux aarch64, armv7l (hard-float), ppc64le and ppc64 with FnQL-game's modules. There are no packages for those; Meson builds them.</li>
+</ul>
+<p><strong>Quick start (Linux, connect by address):</strong> install the 32-bit runtime libraries that <code>ldd ./fnql.ded</code> asks for, then:</p>
+<pre><code>tar -xzf fnql-0.1.0.158-20261116-28e575d7-linux-x86.tar.gz -C "&lt;Quake Live folder&gt;"
+cd "&lt;Quake Live folder&gt;"
+./fnql.ded +set fs_steampath "$PWD" +set dedicated 2 +set sv_serverType 2 +map campgrounds ffa
+</code></pre>
+<p><code>sv_serverType 2</code> matters: like retail, a server left at the default 0 (Offline) ignores every remote player. The package is 6.5 MB; its SHA-256 is <code>defb752635f3ffb07249038e14ff3ac7002795a11ee9900e0034324f14b056d4</code>.</p>
+<p><strong>Quick start (Windows, Steam-published):</strong> extract the Windows package into your Quake Live folder, keep Steam running, and start <code>fnql.exe +set dedicated 2 +set sv_serverType 2 +map campgrounds ffa</code>.</p>
+<p>Download: https://github.com/themuffinator/FnQL/releases/latest</p>
+<p>Server notes and plan, including the Linux Steam gap: https://github.com/themuffinator/FnQL/blob/main/docs/fnql/DEDICATED_SERVER_REPLACEMENT.md</p>
+<p>Game module providers: https://github.com/themuffinator/FnQL/blob/main/docs/fnql/GAME_MODULES.md</p>
+<p>If you run one publicly, tell me and I'll list it. Issues and logs welcome: https://github.com/themuffinator/FnQL/issues</p>
+<p><em>FnQL is an independent project and is not affiliated with, endorsed by, or sponsored by id Software, Bethesda, ZeniMax Media, or Valve. Quake, Quake III Arena, and Quake Live are trademarks of their respective owners. Retail game files come from your own Steam install; FnQL ships no retail game content.</em></p>
+</div>
+<script>
+for (const button of document.querySelectorAll("button[data-copy]")) {
+  button.addEventListener("click", async () => {
+    const status = document.getElementById("status");
+    const node = document.getElementById(button.dataset.copy);
+    try {
+      if (button.dataset.copy === "title") {
+        await navigator.clipboard.writeText(node.textContent);
+      } else {
+        await navigator.clipboard.write([new ClipboardItem({
+          "text/html": new Blob([node.innerHTML], { type: "text/html" }),
+          "text/plain": new Blob([node.innerText], { type: "text/plain" }),
+        })]);
+      }
+      status.textContent = "Copied the " + button.dataset.copy + ".";
+    } catch (err) {
+      const range = document.createRange();
+      range.selectNodeContents(node);
+      const sel = window.getSelection();
+      sel.removeAllRanges();
+      sel.addRange(range);
+      status.textContent = "Selected the " + button.dataset.copy + ": press Ctrl+C.";
+    }
+  });
+}
+</script>
+</body>
+</html>

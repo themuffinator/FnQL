@@ -1,0 +1,1 @@
+FnQL {{release.version}} dedicated server for Linux i686: host Quake Live matches by address, with the open-source FnQL-game module by default. No Steam integration yet: not listed, no ticket checks. Needs game files from Steam Quake Live.

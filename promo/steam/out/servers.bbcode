@@ -1,0 +1,38 @@
+[h1]Hosting Quake Live with FnQL's dedicated server[/h1]
+
+FnQL is an open-source (GPL-2.0) engine for retail Quake Live, and its dedicated server is the part I would most like admins to try and report on. Here is what works today and what does not yet.
+
+[h2]Hosting for retail clients: Windows today[/h2]
+On a Windows host, fnql.exe +set sv_serverType 2 +set dedicated 2 with the bundled Steam provider (fnql_steam.dll, closed source, talking to the steam_api.dll from your own install) logs on to Steam as a game server and publishes to the server browser. Retail clients joining an FnQL server have been validated on exactly that setup, and they receive what a retail server would send them.
+
+[h2]Linux: no Steam yet[/h2]
+The Linux i686 dedicated server package has no Steam integration in this release: no GameServer logon, ticket validation, VAC, Steam server-browser listing or unattended Workshop downloads. Players connect by address. With retail's qagamei386.so it also produces no match stats; the default FnQL-game module does. Steam on the Linux server is a known gap, tracked in the [url=https://github.com/themuffinator/FnQL/blob/main/docs/fnql/DEDICATED_SERVER_REPLACEMENT.md]server plan[/url].
+
+[h2]What's in it for admins[/h2]
+[list]
+[*][b]Hostile content stays out[/b]: damaged or hostile maps, models, TGA images, RoQ videos and Ogg or WAV sounds in downloaded packages are refused at load instead of corrupting memory, and match statistics cannot push script into the menu browser.
+[*][b]Stability[/b]: no crash when killserver or a failed map change arrives over rcon, and no ghost player after a refused Steam-ticket reconnect. On a Steam-published Windows host, player listings and voice keepalives survive sv_idleRestart, and a live sv_maxclients change does not trip up the Steam integration.
+[*][b]Fair access lists[/b]: players without a Steam identity each get their own anonymous id, so banning one does not ban all of them, and nobody can change the SteamID the game sees through userinfo.
+[*][b]Stats without libzmq[/b]: +set sv_statsJournal matches.jsonl appends every stats publication (kills, deaths, medals, player stats, the match report) as one JSON document per line. It works with FnQL-game everywhere, and with retail's game module on Windows.
+[*][b]ZMQ rcon that does not lock you out[/b]: monitoring tools on short-lived connections no longer use up the peer table.
+[*][b]Linux friendliness[/b]: clean shutdown on SIGTERM or SIGINT with sv_idleExit 0, and an i686 build that loads retail's qagamei386.so directly when you choose the retail module.
+[*][b]Your choice of game module[/b]: the open-source FnQL-game module is the default, and +set vm_gameProvider retail keeps retail's.
+[*][b]More hardware[/b]: the dedicated server builds from source for Linux aarch64, armv7l (hard-float), ppc64le and ppc64 with FnQL-game's modules. There are no packages for those.
+[/list]
+
+[h2]Quick start[/h2]
+Windows, Steam-published: extract the Windows package into your Quake Live folder, keep Steam running, then start:
+[code]fnql.exe +set dedicated 2 +set sv_serverType 2 +map campgrounds ffa[/code]
+
+Linux, connect by address: install the 32-bit runtime libraries that ldd ./fnql.ded asks for, then:
+[code]tar -xzf fnql-0.1.0.158-20261116-28e575d7-linux-x86.tar.gz -C "<Quake Live folder>"
+cd "<Quake Live folder>"
+./fnql.ded +set fs_steampath "$PWD" +set dedicated 2 +set sv_serverType 2 +map campgrounds ffa[/code]
+
+Keep sv_serverType 2: like retail, a server left at the default 0 (Offline) ignores every remote player.
+
+Download: [url=https://github.com/themuffinator/FnQL/releases/latest]latest release on GitHub[/url]
+Game module providers: [url=https://github.com/themuffinator/FnQL/blob/main/docs/fnql/GAME_MODULES.md]GAME_MODULES.md[/url]
+Issues and logs: [url=https://github.com/themuffinator/FnQL/issues]GitHub issues[/url]
+
+[i]FnQL is an independent project and is not affiliated with, endorsed by, or sponsored by id Software, Bethesda, ZeniMax Media, or Valve. Quake, Quake III Arena, and Quake Live are trademarks of their respective owners. Retail game files come from your own Steam install; FnQL ships no retail game content.[/i]

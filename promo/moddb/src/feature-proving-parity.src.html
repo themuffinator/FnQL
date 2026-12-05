@@ -1,0 +1,74 @@
+<!--
+ModDB: Articles > Add article. Type: Feature. Category: Server Side Coding.
+Platforms: Windows, Linux.
+
+Drawn from (all as of release 0.1.0.158, FnQL-game 7a6af1d):
+- FnQL docs/fnql/SERVER_LOCKSTEP.md (cvars, frame model and determinism,
+  scripted clients, recording contents, what cannot be pinned)
+- FnQL docs/fnql/GAME_MODULES.md (Module providers: the gates behind the
+  auto default; Validation)
+- FnQL-game README.md (Status table), docs/PLAN.md (Evidence rules,
+  Validation gates, M3 G3a/G4a/G5b, M4 harness bring-up, M7, M9 bot table and
+  open items, M11 pi-on-Linux finding and G3c, M12 exit gates),
+  docs/COMPATIBILITY.md
+- tests/lockstep/server/bots_four.txt (25 msec frames at sv_fps 40)
+- 0.1.0.158 release notes (Linux movers and spread fix)
+No retail addresses, disassembly or decompiler output appear here, per
+promo/PLAN.md section 8.
+-->
+<p>Replacing Quake Live's game modules is easy to do badly. A server module that is merely close to retail's makes a retail player's prediction stutter, mislabels an item, or ends a round a frame early, and the player feels it even if they cannot name it. FnQL-game, the open-source game modules that FnQL runs by default, is held to a stricter bar: on the wire it must be indistinguishable from retail. This article explains how that is checked, what the checks have caught, and what is still open.</p>
+
+<h2>Why the bar is zero</h2>
+<p>Quake Live's client predicts your movement locally and then compares the result with the server's. If a replacement server moves a player even slightly differently, every frame becomes a small prediction error. The same goes for meaning: which number stands for which item, what a configstring holds, how a server command is phrased. A retail client trusts all of it. "Close enough" therefore does not exist; a difference is either zero or a bug a player can hit.</p>
+<p>So every FnQL-game milestone closes on gates that compare it with the retail modules directly, and every gate stays in the test suite once it exists.</p>
+
+<h2>The lockstep rig</h2>
+<p>The heart of it is a mode built into FnQL's dedicated server, sv_lockstep. It is engine tooling, off by default, and can only be switched on from a dedicated server's command line. When it is on, the server becomes a reproducible machine:</p>
+<ul>
+<li>It never sleeps and runs on a virtual clock that advances exactly one frame (25 milliseconds at the default sv_fps 40) per step, the same on every run.</li>
+<li>Every source of chance or time the game can ask the engine for is pinned to a seed: the random seed, the clock, the date, match IDs, map rotation draws.</li>
+<li>A scenario script declares scripted players that have no network connection at all. The script says, frame by frame, what each one does: move forward, turn, fire, join a team, call a vote. Bots can join too, and under the rig they are deterministic.</li>
+<li>Every frame, the server records everything a client could see: each player's state, every visible entity that changed, every configstring change, every server command the game sends, the answers to the engine's questions about who can see or hear whom, and the game's Steam statistic and achievement calls.</li>
+</ul>
+<p>A scenario then runs twice, once with the retail server module and once with FnQL-game's, and a differ compares the two recordings frame by frame. The result is the first frame where they part, and exactly which field differs. FnQL-game's goal for each scenario is that there is none.</p>
+<p>Two controls keep the rig honest. A self-check runs the retail module against itself and must show zero divergence; the only field allowed to differ is a level start time that the retail module reads from the wall clock, which the differ compares by shape. And a deliberate negative control, a bot match run past a point where it is known to differ, must fail, which proves the gates can see a difference when there is one.</p>
+<p>The scripted players hold no Steam ticket, so this harness runs without the Steam provider. It is the one test that does.</p>
+<!-- image: images/diagrams/fnql-lockstep.png | One server, one script, two game modules: the lockstep differential -->
+
+<h2>What it caught</h2>
+<p>The rig earns its keep by finding things nobody would guess.</p>
+<ul>
+<li><strong>Frame zero.</strong> The very first differential failed on its first frame: retail puts a newly connected player on the spectator team, while the Quake III code FnQL-game started from spawned them straight into the game.</li>
+<li><strong>Arithmetic.</strong> The retail module does its maths at double precision and rounds only when it stores a result. Matching movement bit for bit meant rewriting every expression in double precision, in retail's order, with compiler settings that stop the compiler from fusing operations.</li>
+<li><strong>Pi on Linux.</strong> Linux builds of FnQL-game picked up the C library's double-precision value of pi instead of the single-precision literal that Windows builds and retail use. That was enough to move sine-driven platforms, angle conversions and weapon spread away from retail on Linux servers. A movement replay gate run on every target caught it, and it is fixed in {{release.version}}.</li>
+<li><strong>Bots that could not take orders.</strong> Quake Live puts a two-digit player number in front of chat text, and retail's bots strip it before reading a teammate's order. FnQL-game's did not, so in Capture the Flag they never understood an order and fought as if it were deathmatch. With the prefix stripped, they capture.</li>
+<li><strong>Bots that stood still.</strong> In Clan Arena there are no items to roam between, and retail's bots hunt the nearest enemy instead. Before that branch was added, a two-a-side bot match with FnQL-game's bots produced one kill in five minutes; retail's finished two rounds in 46 seconds. With it, the same match plays out as retail's does.</li>
+</ul>
+
+<h2>Beyond the server</h2>
+<p>The lockstep differential is one gate among several:</p>
+<ul>
+<li><strong>Movement lockstep.</strong> The retail movement code and FnQL-game's run the same scripted and fuzzed inputs side by side and must match bit for bit: 54 scenarios and 45,710 frames covering strafe jumping in both movement styles, stairs, ramps, ice, water, ladders, the grapple, weapons and more.</li>
+<li><strong>Every architecture.</strong> A recorded replay of retail movement must be reproduced bit for bit on every target FnQL-game is enabled for, big-endian ppc64 included.</li>
+<li><strong>Prediction.</strong> The retail client game predicts FnQL-game's server on stock maps with no prediction error at all, and FnQL-game's client game predicts both retail and FnQL-game servers with zero misses.</li>
+<li><strong>Pixels.</strong> A recorded bot match is replayed through the retail client game and FnQL-game's, and twelve gameplay frames plus the scoreboard are compared pixel by pixel in FFA, TDM, Clan Arena and CTF.</li>
+<li><strong>Interop.</strong> A matrix of real joins: retail and FnQL clients against retail and FnQL servers, pure and unpure, with and without the FnQL-game client package. The retail Steam client itself joined a Windows-hosted FnQL server running FnQL-game and stayed in the game.</li>
+</ul>
+<p>FnQL's defaults switched to FnQL-game only after these passed. On the release gates for that switch, the server differential, match-flow, bot and interop-play suites passed 170 of 171 checks; the 171st is the bot negative control, which fails as it must.</p>
+
+<h2>What is still open</h2>
+<p>Bots are the hardest part. Bots-only differentials now hold FnQL-game's bots to retail's frame by frame for a minute of play (2,400 frames) in Duel, TDM and Domination with no divergence. Other modes are gated up to the frame where they still part: Harvester, instagib FFA, Attack and Defend and CTF after 20 to 40 seconds, for reasons not yet traced, and Freeze Tag earlier, where a thawed player's respawn event expires a frame early.</p>
+<p>Clan Arena and Red Rover part within about two seconds, and FFA after about 28, for a reason that cannot be fixed: in some situations retail's bots read whatever happened to be left in memory, so their exact choices cannot be reproduced. FnQL-game substitutes a fixed value there and documents it.</p>
+<p>Also open: the training tour's bots, a few client game cvars, and some measured differences in how bots choose weapons. All of it is tracked publicly in the FnQL-game plan, and each module slot can go back to retail with one cvar.</p>
+
+<h2>Read more</h2>
+<ul>
+<li>FnQL-game, its milestones and gates: <a href="{{links.game_repo}}">{{links.game_repo}}</a></li>
+<li>The milestone plan and every gate result: <a href="{{links.game_repo}}/blob/main/docs/PLAN.md">{{links.game_repo}}/blob/main/docs/PLAN.md</a></li>
+<li>The lockstep server mode and its recording format: <a href="{{links.repo}}/blob/main/docs/fnql/SERVER_LOCKSTEP.md">{{links.repo}}/blob/main/docs/fnql/SERVER_LOCKSTEP.md</a></li>
+<li>How FnQL picks a game module: <a href="{{links.modules_doc}}">{{links.modules_doc}}</a></li>
+<li>Download FnQL: <a href="{{links.latest}}">{{links.latest}}</a></li>
+</ul>
+<p>FnQL-game's own code is GPL-2.0-or-later; its baseq3a baseline, by ec-, keeps id Software's Quake III Arena game-source licence, and each package's notice gives the exact terms.</p>
+
+<p><em>FnQL is an independent project and is not affiliated with, endorsed by, or sponsored by id Software, Bethesda, ZeniMax Media, or Valve. Quake, Quake III Arena, and Quake Live are trademarks of their respective owners. A legitimate Steam copy of Quake Live is required; FnQL ships no retail game content.</em></p>

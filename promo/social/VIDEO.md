@@ -4,6 +4,13 @@ A short video does more than any post. FnQL can capture its own footage
 without ever showing a window, using `com_headless 2` and FFmpeg video
 piping (see `docs/SCREENSHOTS.md`).
 
+| | |
+| --- | --- |
+| **YouTube title** | `out/youtube-title.txt` |
+| **YouTube description** | `out/youtube-description.txt`, with chapters that match the shot list below; fill in the music credit before publishing |
+| **Thumbnail** | `../images/banners/fnql-youtube-thumb-1280x720.jpg` |
+| **Sources** | `src/youtube-title.txt`, `src/youtube-description.txt`; rebuild with `python promo/tools/build_copy.py` |
+
 ## Recipe
 
 1. **Record real play.** Record a demo in a normal session (`record
@@ -11,7 +18,7 @@ piping (see `docs/SCREENSHOTS.md`).
    bots. Several 2–3 minute demos give the most choice.
 2. **Render the demo headlessly** at 1920×1080, 60 fps, with the promo
    renderer settings (the same ones as the screenshots, listed in
-   `images/README.md`). `video-pipe` runs `ffmpeg` from your `PATH` and
+   `../images/README.md`). `video-pipe` runs `ffmpeg` from your `PATH` and
    only works during demo playback, so start it from a small cfg once the
    demo is running. Save this as `baseq3/trailer.cfg`:
 
@@ -30,8 +37,10 @@ piping (see `docs/SCREENSHOTS.md`).
    ```
 
    The file lands in `baseq3/videos/`. This recipe follows the `video-pipe`
-   code (`code/client/cl_avi.cpp`) but hasn't been run end to end yet; try a
-   short demo first. Drop `cg_draw2D 0` for shots that should show the HUD.
+   code (`code/client/cl_main.cpp` and `cl_avi.cpp`) but hasn't been run end
+   to end yet; try a short demo first. Drop `cg_draw2D 0` for shots that
+   should show the HUD. Keep the launch line to 32 or fewer `+` commands;
+   the engine drops the rest.
 3. **Cut** in any editor. Keep shots to 2–4 seconds and cut on the beat.
 
 ## Shot list
@@ -51,28 +60,23 @@ piping (see `docs/SCREENSHOTS.md`).
 | 11 | 1:12–1:15 | Trademark card | *Not affiliated with id Software, Bethesda, ZeniMax or Valve. Requires Quake Live on Steam.* |
 
 Shot 6 needs a session that shows the Steam server browser, so it has to be
-recorded in a normal, windowed session. Record it yourself, since automated
+recorded in a normal, windowed session by the maintainer, since automated
 runs stay windowless.
 
 **Music:** use a track you have rights to, or a royalty-free one with a
 licence that covers YouTube. Don't use Quake Live's soundtrack.
 
-## YouTube description
+## Chapters
 
-```
-FnQL is an open-source engine for the Steam release of Quake Live. It joins retail servers, hosts retail players, plays your demos and keeps the WebUI and Workshop content working, then adds GLx and Vulkan renderers, HDR, raw input with Quake Live's mouse math, HRTF audio and a modern console.
+YouTube needs at least three chapters, the first at 0:00, each at least 10
+seconds long, so the description's chapters group the shots:
 
-Download: https://github.com/themuffinator/FnQL/releases/latest
-Source (GPL-2.0): https://github.com/themuffinator/FnQL
-Game modules: https://github.com/themuffinator/FnQL-game
+| Chapter | Shots |
+| --- | --- |
+| 0:00 The Quake Live you own | 1–2 |
+| 0:10 GLx, Vulkan and HDR | 3–4 |
+| 0:22 Player highlighting and retail servers | 5–6 |
+| 0:38 Console and demos | 7–8 |
+| 0:54 Highlights and download | 9–11 |
 
-Requires your own copy of Quake Live on Steam. FnQL ships no game content.
-
-All footage rendered by FnQL itself.
-
-FnQL is an independent project and is not affiliated with, endorsed by, or sponsored by id Software, Bethesda, ZeniMax Media, or Valve. Quake and Quake Live are trademarks of their respective owners.
-
-Music: <credit>
-```
-
-**Thumbnail:** `images/banners/fnql-youtube-thumb-1280x720.jpg`.
+If the cut's timings move, update `src/youtube-description.txt` to match.

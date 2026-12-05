@@ -1,0 +1,72 @@
+{
+  "links": {
+    "repo": "https://github.com/themuffinator/FnQL",
+    "game_repo": "https://github.com/themuffinator/FnQL-game",
+    "latest": "https://github.com/themuffinator/FnQL/releases/latest",
+    "releases": "https://github.com/themuffinator/FnQL/releases",
+    "issues": "https://github.com/themuffinator/FnQL/issues",
+    "credits": "https://github.com/themuffinator/FnQL/blob/main/CREDITS.md",
+    "readme": "https://github.com/themuffinator/FnQL#readme",
+    "getting_started": "https://github.com/themuffinator/FnQL#3-getting-started",
+    "display_doc": "https://github.com/themuffinator/FnQL/blob/main/docs/DISPLAY.md",
+    "visuals_doc": "https://github.com/themuffinator/FnQL/blob/main/docs/VISUALS.md",
+    "audio_doc": "https://github.com/themuffinator/FnQL/blob/main/docs/AUDIO.md",
+    "console_doc": "https://github.com/themuffinator/FnQL/blob/main/docs/CONSOLE.md",
+    "screenshots_doc": "https://github.com/themuffinator/FnQL/blob/main/docs/SCREENSHOTS.md",
+    "input_doc": "https://github.com/themuffinator/FnQL/blob/main/docs/fnql/INPUT_COMPATIBILITY.md",
+    "server_doc": "https://github.com/themuffinator/FnQL/blob/main/docs/fnql/DEDICATED_SERVER_REPLACEMENT.md",
+    "modules_doc": "https://github.com/themuffinator/FnQL/blob/main/docs/fnql/GAME_MODULES.md",
+    "steam_store": "https://store.steampowered.com/app/282440/Quake_Live/",
+    "discord": "TODO: permanent Discord invite",
+    "contact": "TODO: press contact address"
+  },
+  "whats_new": [
+    "FnQL-game is on by default: servers host its open-source game module and players get its cgame and UI. FnQL players still join retail servers, and retail clients still join FnQL servers hosted on Windows. `vm_gameProvider retail` (and the cgame and UI equivalents) switches a slot back.",
+    "A tougher dedicated server: hostile downloaded maps, models, images, videos and sounds are refused instead of corrupting memory, and rcon crashes, ghost players and Steam-less ban collisions are fixed.",
+    "`sv_statsJournal` writes every match-stats publication to a JSON-lines file, no libzmq needed.",
+    "The dedicated server builds from source for Linux aarch64, armv7l, ppc64le and ppc64 and moves players exactly as a retail x86 server does.",
+    "No more Windows keyboard-hook stutter, correct 5.1 and 6.1 WAV channel order, and Steam working from install folders with non-ASCII names."
+  ],
+  "headlines": [
+    "Open FnQL-game modules on by default",
+    "A tougher dedicated server",
+    "Match stats as JSON lines, no libzmq",
+    "Server builds for ARM and POWER Linux",
+    "No keyboard-hook stutter on Windows"
+  ],
+  "release": {
+    "version": "0.1.0.158",
+    "tag": "0.1.0.158-20261116-28e575d7",
+    "date": "2026-11-16",
+    "date_long": "16 November 2026",
+    "commit": "28e575d7",
+    "fnql_game_commit": "7a6af1d1",
+    "notes_url": "https://github.com/themuffinator/FnQL/releases/tag/0.1.0.158-20261116-28e575d7",
+    "packages": {
+      "linux": {
+        "label": "Linux i686 dedicated server",
+        "file": "fnql-0.1.0.158-20261116-28e575d7-linux-x86.tar.gz",
+        "size_bytes": 6482827,
+        "size_mb": "6.5",
+        "sha256": "defb752635f3ffb07249038e14ff3ac7002795a11ee9900e0034324f14b056d4",
+        "url": "https://github.com/themuffinator/FnQL/releases/download/0.1.0.158-20261116-28e575d7/fnql-0.1.0.158-20261116-28e575d7-linux-x86.tar.gz"
+      },
+      "windows_mingw": {
+        "label": "Windows x86 client (MinGW build)",
+        "file": "fnql-0.1.0.158-20261116-28e575d7-windows-mingw-x86.zip",
+        "size_bytes": 12236671,
+        "size_mb": "12.2",
+        "sha256": "a015f3c8f236637c2d4ab1c231595d29e3a67b270d64987e06e085ba8dd61ea3",
+        "url": "https://github.com/themuffinator/FnQL/releases/download/0.1.0.158-20261116-28e575d7/fnql-0.1.0.158-20261116-28e575d7-windows-mingw-x86.zip"
+      },
+      "windows": {
+        "label": "Windows x86 client (MSVC build)",
+        "file": "fnql-0.1.0.158-20261116-28e575d7-windows-msvc-x86.zip",
+        "size_bytes": 8441067,
+        "size_mb": "8.4",
+        "sha256": "08bab862e7614b41cd3f0b0e98ab9b4c08325892abe48077b8b6ac3e2cc153a9",
+        "url": "https://github.com/themuffinator/FnQL/releases/download/0.1.0.158-20261116-28e575d7/fnql-0.1.0.158-20261116-28e575d7-windows-msvc-x86.zip"
+      }
+    }
+  }
+}

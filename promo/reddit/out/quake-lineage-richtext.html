@@ -1,0 +1,71 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>From id&#x27;s GPL Quake III source to Quake Live: FnQL is a Quake3e-lineage engine for retail QL</title>
+<style>
+body { font: 15px/1.55 system-ui, sans-serif; max-width: 760px; margin: 32px auto; padding: 0 20px; color: #1a1a1b; }
+.bar { position: sticky; top: 0; background: #fff; padding: 10px 0; border-bottom: 1px solid #ddd; display: flex; gap: 8px; align-items: center; }
+button { font: inherit; padding: 6px 14px; border-radius: 16px; border: 1px solid #d0141b; background: #d0141b; color: #fff; cursor: pointer; }
+button.alt { background: #fff; color: #d0141b; }
+#status { color: #555; font-size: 13px; }
+h1.title { font-size: 20px; }
+code { background: #f2f2f2; padding: 0 3px; border-radius: 3px; }
+blockquote { border-left: 3px solid #ccc; margin-left: 0; padding-left: 12px; color: #444; }
+</style>
+</head>
+<body>
+<div class="bar">
+<button class="alt" data-copy="title">Copy title</button>
+<button data-copy="body">Copy body (rich text)</button>
+<span id="status">Paste the body into Reddit's Rich Text editor, not Markdown mode.</span>
+</div>
+<h1 class="title" id="title">From id&#x27;s GPL Quake III source to Quake Live: FnQL is a Quake3e-lineage engine for retail QL</h1>
+<div id="body">
+<p>Quake Live's engine never got the sourceport treatment Quake III did. FnQL is my attempt at that: an engine for <strong>retail Quake Live on Steam</strong> that follows the family tree</p>
+<p><strong>Quake III Arena GPL source → ioquake3 → Quake3e → FnQ3 → FnQL</strong></p>
+<p>and then does the Quake Live-specific work: protocol 91, <code>.dm_91</code> demos, BSP v47 maps, factories, Steam integration, Workshop content and the retail WebUI menus.</p>
+<p>What it is <strong>not</strong>: a remake or an asset pack. You need your own Steam copy of Quake Live, and FnQL ships no game content.</p>
+<p>A few things sourceport people might find interesting:</p>
+<ul>
+<li><strong>Two renderers you'd actually use:</strong> GLx (an OpenGL path with GPU-cached world geometry, HDR, MSAA and supersampling, bloom and tone mapping) and Vulkan raster. An RTX module exists too, but it's experimental and not the point.</li>
+<li><strong>Lighting the maps never had:</strong> optional shadow-mapped dynamic lights, and cascaded sun shadows driven by each map's own <code>q3map_sun</code> sky.</li>
+<li><strong>Retail-accurate input:</strong> raw mouse with Quake Live's CPI scaling, signed acceleration and sensitivity caps, while the classic Quake3e and ioquake3 mouse styles remain available.</li>
+<li><strong>Proof, not vibes, for game code:</strong> the default game modules come from the companion <a href="https://github.com/themuffinator/FnQL-game">FnQL-game</a> project, which starts from the baseq3a baseline and rewrites Quake Live behaviour from observed retail behaviour. A lockstep harness runs the retail server module and FnQL-game's side by side, and a milestone only closes at zero divergence. FnQL clients still join retail servers, and retail clients still join FnQL servers.</li>
+<li><strong>A windowless client:</strong> <code>+set com_headless 2</code> renders real frames without ever opening a window. Every screenshot in this post was captured that way.</li>
+<li><strong>Dedicated servers beyond x86:</strong> the server builds from source for Linux aarch64, armv7l, ppc64le and ppc64 and moves players exactly as a retail x86 server does, so retail clients predict them without error. Release packages are the Windows x86 client and the Linux i686 server, which has no Steam integration yet.</li>
+</ul>
+<p>Latest release (0.1.0.158, 16 November 2026): https://github.com/themuffinator/FnQL/releases/latest</p>
+<p>Source (GPL-2.0): https://github.com/themuffinator/FnQL</p>
+<p>Game modules: https://github.com/themuffinator/FnQL-game</p>
+<p>Huge thanks to id Software for the GPL release and to the ioquake3, Quake3e and FnQ3 maintainers. FnQL wouldn't exist without them.</p>
+<p><em>FnQL is an independent project and is not affiliated with, endorsed by, or sponsored by id Software, Bethesda, ZeniMax Media, or Valve. Quake, Quake III Arena, and Quake Live are trademarks of their respective owners. A legitimate Steam copy of Quake Live is required; FnQL ships no retail game content.</em></p>
+</div>
+<script>
+for (const button of document.querySelectorAll("button[data-copy]")) {
+  button.addEventListener("click", async () => {
+    const status = document.getElementById("status");
+    const node = document.getElementById(button.dataset.copy);
+    try {
+      if (button.dataset.copy === "title") {
+        await navigator.clipboard.writeText(node.textContent);
+      } else {
+        await navigator.clipboard.write([new ClipboardItem({
+          "text/html": new Blob([node.innerHTML], { type: "text/html" }),
+          "text/plain": new Blob([node.innerText], { type: "text/plain" }),
+        })]);
+      }
+      status.textContent = "Copied the " + button.dataset.copy + ".";
+    } catch (err) {
+      const range = document.createRange();
+      range.selectNodeContents(node);
+      const sel = window.getSelection();
+      sel.removeAllRanges();
+      sel.addRange(range);
+      status.textContent = "Selected the " + button.dataset.copy + ": press Ctrl+C.";
+    }
+  });
+}
+</script>
+</body>
+</html>

@@ -1,0 +1,55 @@
+===== 1/8 · 200 chars
+[image images/features/fnql-feature-hdr.jpg]
+[alt Cure's hall split in two: classic rendering on the left, HDR with bloom on the right, the windows glowing.]
+
+Renderers: FnQL has GLx (modern OpenGL) and Vulkan. Both do HDR, MSAA, supersampling and bloom. Try cl_renderer glx or vk, then vid_restart, and keep the faster one. #QuakeLive
+https://github.com/themuffinator/FnQL/blob/main/docs/DISPLAY.md
+
+===== 2/8 · 213 chars
+[image images/cards/fnql-spotlight-mouse-1600x900.jpg]
+[alt FnQL spotlight card over a railgun shot in Hidden Fortress: "Your aim, untouched." Raw input with Quake Live's own CPI scaling and acceleration maths.]
+
+Mouse: FnQL's raw input uses Quake Live's own CPI scaling, signed acceleration and sensitivity caps, so your sens carries over. The Quake3e and ioq3 mouse styles are still there. #QuakeLive
+https://github.com/themuffinator/FnQL/blob/main/docs/fnql/INPUT_COMPATIBILITY.md
+
+===== 3/8 · 221 chars
+[image images/cards/fnql-spotlight-audio-1600x900.jpg]
+[alt FnQL spotlight card over the candlelit hall of Cure: "Hear where they are." OpenAL with HRTF headphone positioning, surround and occlusion.]
+
+Headphones? FnQL's OpenAL backend does HRTF positioning, surround, reverb and geometry occlusion, recovers when your device changes, and falls back to the classic mixer. Try s_alHrtf on. #QuakeLive
+https://github.com/themuffinator/FnQL/blob/main/docs/AUDIO.md
+
+===== 4/8 · 174 chars
+[image images/features/fnql-feature-highlight-modes.jpg]
+[alt Five crops of the same running player: unhighlighted, rim light, outline, both, and a custom colour.]
+
+Same frame, five looks: cl_playerHighlight 0 off, 1 rim light, 2 outline, 3 both, plus your own enemy and teammate colours. Off by default. #QuakeLive
+https://github.com/themuffinator/FnQL/blob/main/docs/VISUALS.md
+
+===== 5/8 · 210 chars
+[image images/cards/fnql-spotlight-console-1600x900.jpg]
+[alt FnQL spotlight card over the stone corridors of Overkill: "A better console." Scalable TTF text, live completion, clipboard and mouse selection.]
+
+A console from this decade: scalable TTF text, smooth scrolling, mouse selection, clipboard, drag-and-drop editing and live command, cvar and map completion. Press ~ and look. #QuakeLive
+https://github.com/themuffinator/FnQL/blob/main/docs/CONSOLE.md
+
+===== 6/8 · 197 chars
+[image images/fnql-gallery-overview.jpg]
+[alt A contact sheet of FnQL screenshots from twelve Quake Live maps.]
+
+Every FnQL promo shot was taken with +set com_headless 2: a windowless client that renders real frames. Screenshots at any size, cubemaps and FFmpeg video piping. #QuakeLive
+https://github.com/themuffinator/FnQL/blob/main/docs/SCREENSHOTS.md
+
+===== 7/8 · 222 chars
+[image images/cards/fnql-spotlight-server-1600x900.jpg]
+[alt FnQL spotlight card over the dark wooden halls of Elder: "A server that says no." Hostile downloads refused, rcon crashes fixed, identities kept apart.]
+
+Hosting? FnQL's server refuses hostile downloaded maps, models and sounds, survives rcon killserver, isolates Steam-less players' ids, and writes match stats as JSON lines without libzmq. #QuakeLive
+https://github.com/themuffinator/FnQL/blob/main/docs/fnql/DEDICATED_SERVER_REPLACEMENT.md
+
+===== 8/8 · 199 chars
+[image images/cards/fnql-spotlight-fnql-game-1600x900.jpg]
+[alt FnQL spotlight card over a firefight on Thunderstruck: "Open modules, zero divergence." FnQL-game is held to retail frame by frame in a lockstep harness.]
+
+How do you prove a rewritten Quake Live game module behaves like retail? FnQL-game runs beside retail's in lockstep, and a milestone closes only at zero divergence. #QuakeLive
+https://github.com/themuffinator/FnQL-game

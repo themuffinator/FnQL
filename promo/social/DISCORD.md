@@ -1,38 +1,21 @@
 # Discord announcements
 
-## Own server (#announcements)
+Paste from `out/`; edit `src/` and rebuild with
+`python promo/tools/build_copy.py`. The build refuses a message over 2,000
+characters (4,000 for the Nitro one).
 
-Discord renders Markdown. Attach `images/keyart/fnql-keyart-1920x1080.jpg`.
+| File | Where | Notes |
+| --- | --- | --- |
+| `out/announce-own.discord.md` | Our own server's announcements channel | Fits a regular account's 2,000 characters. Attach `../images/keyart/fnql-keyart-1920x1080.jpg`. Every link is wrapped in `<>` so only the attached image shows |
+| `out/showcase.discord.md` | Other communities' showcase, projects or self-promo channels | Short and personal. One link unfurls (the latest release). Post only where self-promotion is allowed; ask a moderator if unsure |
+| `out/launch-nitro.discord.md` | A long announcement for servers where we have a Nitro account | Over 2,000 characters, so it needs Nitro's 4,000. Uses headings, a blockquote and `-#` subtext. Only the download link unfurls |
 
-```
-**FnQL 0.1.0.158 is out** 🎯
+None of them uses role mentions or server-specific emoji, so they paste
+anywhere. Add an `@everyone` or role ping by hand in our own server if
+wanted.
 
-The open-source engine for Quake Live now runs its own **FnQL-game** modules by default, with retail interop intact in both directions.
+## Our own server
 
-**Highlights**
-• FnQL-game game, cgame and UI on by default. `vm_gameProvider retail` (and the cgame/UI equivalents) switches back
-• Hardened server: hostile downloaded content refused, rcon crash fixes, no ghost players
-• `sv_statsJournal` writes match stats as JSON lines, no libzmq needed
-• No more Windows keyboard-hook stutter; 5.1 WAV channel order fixed
-
-**Download:** <https://github.com/themuffinator/FnQL/releases/latest>
-**Notes:** <https://github.com/themuffinator/FnQL/releases/tag/0.1.0.158-20261116-28e575d7>
-
-Found a bug? Post it in #bugs or open an issue: <https://github.com/themuffinator/FnQL/issues>
-```
-
-## Other communities' Discords
-
-Post only where self-promotion is allowed (usually a #projects, #showcase
-or #self-promo channel). Ask a moderator first if unsure. Keep it short:
-
-```
-Hi all! I work on **FnQL**, an open-source engine for retail Quake Live (Steam). It joins retail servers, hosts retail players and keeps demos, maps, the WebUI and Workshop content working, then adds GLx/Vulkan, HDR, raw input with QL's mouse math, and HRTF audio.
-
-0.1.0.158 just shipped: <https://github.com/themuffinator/FnQL/releases/latest>
-Happy to answer questions here.
-```
-
-Set up an FnQL Discord before launch if one doesn't exist yet. Suggested
-channels: #announcements, #general, #support, #bugs, #screenshots,
-#servers, #dev.
+`release.json`'s `links.discord` still needs a permanent invite; the build
+reports it until then. Suggested channels: announcements, general, support,
+bugs, screenshots, servers, dev.

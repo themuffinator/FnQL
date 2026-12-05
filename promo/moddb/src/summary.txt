@@ -1,0 +1,1 @@
+An open-source replacement engine for retail Quake Live on Steam. It joins retail servers, hosts retail players and plays your demos, then adds GLx and Vulkan renderers, HDR, Quake Live's own raw mouse math, HRTF audio and a modern console.

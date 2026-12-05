@@ -1,0 +1,1 @@
+FnQL's open game modules must be indistinguishable from retail on the wire. A lockstep server runs both on the same scripted match and demands zero divergence. Here is how it works, what it caught and what is still open.

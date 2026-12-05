@@ -468,9 +468,10 @@
           <ol class="steps">
             <li>Install the 32-bit runtime libraries reported by <code>ldd ./fnql.ded</code>. The release is i686 so it can load retail <code>qagamei386.so</code> from <code>baseq3/bin.pk3</code>.</li>
             <li>Extract with <code>tar -xzf fnql-*-linux-x86.tar.gz -C "&lt;Quake Live folder&gt;"</code> to keep the executable bits.</li>
-            <li>From that folder run <code>./fnql.ded +set fs_steampath "$$PWD" +set dedicated 2 +map campgrounds ffa</code>.</li>
+            <li>From that folder run <code>./fnql.ded +set fs_steampath "$$PWD" +set sv_serverType 2 +set dedicated 2 +map campgrounds ffa</code>. <code>sv_serverType 2</code> (Internet) or <code>1</code> (LAN) is required: as on a retail server, the default <code>0</code> (Offline) ignores every remote player.</li>
           </ol>
           <p class="note">Keep the two FnQL package sidecars and renderer modules beside the binaries.</p>
+          <p class="note">The Linux server has no Steam integration yet: it is not listed in Steam's server browser, does not check Steam tickets and does not download Workshop content unattended, so players connect by address. Retail clients have been validated joining FnQL servers on Windows hosts, where the Steam provider runs Steam's game-server side (<code>fnql.exe +set sv_serverType 2 +set dedicated 2</code>).</p>
         </article>
       </div>
       <p class="note">FnQL discovers conventional Steam libraries on each supported OS; for a custom library use <code>+set fs_steampath "&lt;Quake Live folder&gt;"</code>. Optional Steam and WebUI services fail safely when unavailable.</p>

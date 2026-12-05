@@ -1,0 +1,20 @@
+FnQL is an open-source engine for the Steam release of Quake Live. It joins retail servers, hosts retail players, plays your demos and keeps the WebUI and Workshop content working, then adds GLx and Vulkan renderers, HDR, raw input with Quake Live's own mouse math, HRTF audio and a modern console.
+
+Chapters:
+0:00 The Quake Live you own
+0:10 GLx, Vulkan and HDR
+0:22 Player highlighting and retail servers
+0:38 Console and demos
+0:54 Highlights and download
+
+Download the latest release: https://github.com/themuffinator/FnQL/releases/latest
+Source (GPL-2.0): https://github.com/themuffinator/FnQL
+Game modules: https://github.com/themuffinator/FnQL-game
+Report a bug: https://github.com/themuffinator/FnQL/issues
+
+Requires your own copy of Quake Live on Steam: https://store.steampowered.com/app/282440/Quake_Live/
+FnQL ships no game content. All footage was rendered by FnQL itself.
+
+FnQL is an independent project and is not affiliated with, endorsed by, or sponsored by id Software, Bethesda, ZeniMax Media, or Valve. Quake, Quake III Arena, and Quake Live are trademarks of their respective owners.
+
+Music: <credit the track and its licence here>

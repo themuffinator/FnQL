@@ -1,0 +1,99 @@
+<!--
+ModDB article: type Feature, category Server Side Coding.
+Drawn from: README.md (Linux dedicated server, Game modules, What's in a package,
+Platforms and source builds, Headless and windowless runs), the 0.1.0.158 release
+notes, docs/fnql/DEDICATED_SERVER_REPLACEMENT.md ("Where FnQL stands", gaps 1
+and 2, compatibility guards), docs/fnql/SERVER_CVAR_COMPATIBILITY.md
+(lifecycle, sv_serverType enforcement, status table, preserved extensions),
+docs/fnql/GAME_MODULES.md (providers, client modules under a pure server,
+identity, match statistics, sv_statsJournal), docs/fnql/STEAM_PROVIDER.md
+(Win32 is the validated provider lane), BUILD.md (Linux aarch64, armv7l, ppc64le
+and ppc64), and source at 0.1.0.158: code/server/sv_init.cpp (sv_idleExit 120,
+sv_idleRestart 1, sv_errorExit 1, sv_quitOnEmpty 0, sv_serverType warning,
+sv_fnqlClientModules 1), code/server/sv_zmq.cpp (zmq_* cvars are CVAR_INIT,
+libzmq.so.5 loaded at runtime, non-loopback endpoints need a password and
+zmq_allow_insecure_remote 1), scripts/release.py (Linux package executables).
+Coordinator correction applied: no Steam on the Linux server in 0.1.0.158;
+retail-client joins validated only against a Windows-hosted FnQL server with
+the Steam provider.
+-->
+<p>FnQL's dedicated server speaks Quake Live's protocol 91, runs the open-source FnQL-game module by default and the retail game module when you ask for it, and has been hardened against the hostile content and rcon edge cases that can take a server down. This article is for operators: what you can run with release {{release.version}}, how to start it, what it adds, and, just as important, what it cannot do yet.</p>
+
+<h2>What you can run today</h2>
+
+<ul>
+<li><strong>Linux i686.</strong> The official server package, <strong>{{release.packages.linux.file}}</strong>, contains the fnql.ded dedicated server, FnQL's package sidecars and the FnQL-game modules. It is 32-bit so it can also load retail's own Linux game module.</li>
+<li><strong>Windows x86.</strong> There is no separate Windows server download: the client package doubles as one. <strong>fnql.exe +set sv_serverType 2 +set dedicated 2</strong> starts the engine as a dedicated server without opening a window.</li>
+<li><strong>Linux aarch64, armv7l, ppc64le and ppc64.</strong> The dedicated server builds from source on these with Meson and runs FnQL-game modules built for the same target. There are no release packages for them.</li>
+</ul>
+
+<h2>Steam: where it works and where it does not</h2>
+
+<p>On Windows, the package's Steam provider (fnql_steam.dll, a separate closed-source binary that talks to the steam_api.dll from your own install) publishes the server to Steam and validates players' Steam session tickets. Retail Quake Live clients have been validated joining a Windows-hosted FnQL server running that provider. Secure mode is opt-in through <strong>sv_steamSecure</strong> and is off by default.</p>
+
+<p>The Linux server has no Steam integration in this release. That means no Steam logon, no ticket validation, no VAC, no listing in the Steam server browser and no unattended Workshop downloads. Players reach a Linux FnQL server by address, and retail-client joins have so far been validated only against Windows hosts. Steam on the Linux server is a known gap and is on the roadmap. FnQL never fakes an authentication result to paper over it: a server without Steam reports Steam as unavailable and treats its players as unauthenticated.</p>
+
+<h2>Start a Linux server</h2>
+
+<p>You need a legitimate Steam copy of Quake Live for the game files. Then:</p>
+
+<ol>
+<li>Install the 32-bit runtime libraries that <strong>ldd ./fnql.ded</strong> reports for your distribution.</li>
+<li>Extract the package into the Quake Live folder: <strong>tar -xzf {{release.packages.linux.file}} -C "&lt;Quake Live folder&gt;"</strong>. Keep FnQL's package sidecars and modules beside the binaries.</li>
+<li>From that folder, start it: <strong>./fnql.ded +set fs_steampath "$PWD" +set sv_serverType 2 +set dedicated 2 +map campgrounds ffa</strong></li>
+</ol>
+
+<p>Note <strong>sv_serverType</strong>. FnQL enforces it as retail does: at 0 (offline), a dedicated server ignores every remote packet and prints a warning when the map starts; 1 restricts it to LAN clients and 2 opens it to the Internet. Retail's own server configuration sets 2 for the same reason. Run the server under a supervisor such as systemd that restarts it, because by default (<strong>sv_errorExit 1</strong>) a recoverable error while a map is running ends the process.</p>
+
+<!-- image: images/screenshots/fnql-thunderstruck-action.jpg | A match on Thunderstruck, rendered by FnQL. -->
+
+<h2>Game modules: FnQL-game or retail</h2>
+
+<p>Every package carries the FnQL-game modules, rewritten from observed retail behaviour, and FnQL uses them by default. <strong>vm_gameProvider</strong> picks the server game module: <strong>auto</strong> (the default) takes the FnQL-game module when it declares retail wire parity, as the bundled one does, and falls back to retail when it is missing; <strong>fnql</strong> prefers FnQL-game; <strong>retail</strong> loads retail's module, which on Linux i686 is the qagamei386.so in the game's bin.pk3. <strong>vminfo</strong> shows which module is running. A config written by an earlier FnQL release that saved <strong>retail</strong> as its old default is moved to the new default once, with a console line; a value on the command line or in server.cfg is left alone.</p>
+
+<p>FnQL players get FnQL-game's client and menu modules on a pure FnQL server through the bundled client package, which the server advertises automatically. Retail clients never need it, and <strong>sv_fnqlClientModules 0</strong> stops offering it.</p>
+
+<h2>Hardened by default</h2>
+
+<ul>
+<li>Damaged or hostile maps, models, TGA images, RoQ videos and Ogg or WAV sounds in downloaded packages are refused when they load instead of corrupting memory.</li>
+<li><strong>killserver</strong> or a failed map change arriving through rcon no longer crashes the server.</li>
+<li>A reconnect refused for want of a valid Steam ticket no longer leaves a ghost player in the slot.</li>
+<li>Changing <strong>sv_maxclients</strong> on a running server no longer makes the Steam integration read past the player list.</li>
+<li>Monitoring tools that poll ZMQ rcon over short-lived connections no longer exhaust the peer table and lock later connections out.</li>
+<li>Match statistics a server sends can no longer run script in a player's menu browser; that text is handled strictly as data.</li>
+</ul>
+
+<p>Identity is handled honestly. A player with a Steam identity of their own is known by it. Every other human now gets an anonymous id that belongs to that connection alone, where before they all shared one and a single ban hit every Steam-less player at once. A player can no longer change the SteamID the game sees by editing <strong>steamid</strong> or <strong>characterfile</strong> in their userinfo. The consequence for a server without Steam, which includes every Linux server today: a ban or privilege given to a player lasts only for that connection, so use IP bans there.</p>
+
+<h2>Match stats, with or without ZMQ</h2>
+
+<p>FnQL implements Quake Live's ZMQ stats and ZMQ rcon. It loads libzmq at runtime only when you enable them (<strong>zmq_stats_enable 1</strong>, <strong>zmq_rcon_enable 1</strong>, set at launch), on Linux from the system's libzmq.so.5. Framing is strict, and an endpoint on anything other than loopback is refused unless it has a password and you set <strong>zmq_allow_insecure_remote 1</strong>, because ZMQ's PLAIN authentication is not encrypted. For local tools, bind to 127.0.0.1 with <strong>zmq_rcon_ip</strong>.</p>
+
+<p>No libzmq? Start the server with <strong>+set sv_statsJournal matches.jsonl</strong> and every stats publication (kills, deaths, medals, player stats, the match report) is appended to that file in the home game directory, one JSON document per line, exactly as the ZMQ publisher would send it. On Linux, stats come from FnQL-game: FnQL reads the retail game module's match documents only through the Windows Steam provider, so with <strong>vm_gameProvider retail</strong> a Linux server publishes no match events.</p>
+
+<p>FnQL also keeps UDP rcon, getstatus, UDP downloads and legacy master-server heartbeats, which the retail engine lacks, and <strong>status</strong> prints retail's fixed-column player table for Quake Live modules.</p>
+
+<h2>Lifecycle that behaves</h2>
+
+<ul>
+<li><strong>sv_idleExit</strong> (default 120) ends a dedicated process that has no map running after that many seconds; 0 disables it. A Linux server started with <strong>sv_idleExit 0</strong> now shuts down cleanly on SIGTERM or SIGINT.</li>
+<li><strong>sv_idleRestart</strong> (default 1) restarts an unattended server at retail's 24-hour uptime boundary. Steam player listings and voice keepalives now survive restarts inside the same process.</li>
+<li><strong>sv_quitOnEmpty</strong> quits after that many seconds without a human player, and <strong>sv_quitOnExitLevel</strong> decides what happens at the end of a level. Bots do not count as activity where retail ignores them.</li>
+</ul>
+
+<h2>Other hardware</h2>
+
+<p>The dedicated server builds for Linux aarch64, armv7l (hard-float), ppc64le and big-endian ppc64, natively or cross-compiled with the repository's Meson cross files. Build FnQL-game's module for the same target and start the server with <strong>+set vm_gameProvider fnql</strong>. FnQL's release notes record that players move on these servers exactly as on a retail x86 server. These builds have no Steam integration either. See the <a href="{{links.repo}}/blob/main/BUILD.md">Build Guide</a>.</p>
+
+<h2>Try it</h2>
+
+<ul>
+<li><strong>./fnql.ded +set fs_steampath "$PWD" +set sv_serverType 2 +set dedicated 2 +set sv_statsJournal matches.jsonl +map campgrounds ffa</strong>: a Linux FFA server with a stats journal.</li>
+<li><strong>+set vm_gameProvider retail</strong> on the command line: host retail's game module instead.</li>
+<li><strong>fnql.exe +set sv_serverType 2 +set dedicated 2 +map campgrounds ffa</strong>: the same on Windows, where the Steam provider is available.</li>
+</ul>
+
+<p>Read about <a href="{{links.modules_doc}}">game modules and providers</a> and the <a href="{{links.server_doc}}">dedicated server plan</a>, which tracks Steam on Linux and the rest of the road to replacing the retail server tools. Download FnQL {{release.version}} from <a href="{{links.latest}}">the latest release</a> and report server issues on the <a href="{{links.issues}}">issue tracker</a>.</p>
+
+<p><em>FnQL is an independent project and is not affiliated with, endorsed by, or sponsored by id Software, Bethesda, ZeniMax Media, or Valve. Quake, Quake III Arena, and Quake Live are trademarks of their respective owners. A legitimate Steam copy of Quake Live is required; FnQL ships no retail game content.</em></p>

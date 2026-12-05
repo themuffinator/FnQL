@@ -1,0 +1,1 @@
+Quake Live's own mouse math over raw input, fullscreen that leaves your desktop alone, HRTF and occlusion audio, a console you can select and paste in, and capture tools: the parts of FnQL you notice with your hands and ears.

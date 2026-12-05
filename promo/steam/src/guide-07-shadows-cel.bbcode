@@ -1,0 +1,17 @@
+Sun shadows from each map's own sky, which players cast too. Needs vid_restart:
+
+[code]seta r_csmShadows "1"
+vid_restart[/code]
+
+Dynamic lights from weapons and projectiles cast shadow maps by default on GLx and Vulkan. For sharper ones:
+
+[code]seta r_dlightShadowResolution "1024"
+seta r_dlightShadowMaxLights "2"
+vid_restart[/code]
+
+Cel shading, for a stylised look:
+
+[code]seta r_celShading "1"
+seta r_celShadingWorld "1"[/code]
+
+All of these are optional. The [url={{links.display_doc}}]Display Guide[/url] lists every setting.

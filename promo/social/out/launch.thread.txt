@@ -1,0 +1,32 @@
+===== 1/5 · 214 chars
+[image images/keyart/fnql-keyart-1920x1080.jpg]
+[alt The FnQL logo over a Quake Live arena rendered by FnQL.]
+
+FnQL 0.1.0.158 is out. It's an open-source engine for the Quake Live you already own on Steam: same servers, same demos, same Workshop maps, on a modern engine.
+https://github.com/themuffinator/FnQL/releases/latest
+#QuakeLive #Quake #OpenSource
+
+===== 2/5 · 196 chars
+[image images/screenshots/fnql-cure-glx.jpg]
+[alt Interior of the map Cure, warm window light blooming through a timber-framed hall.]
+
+Retail compatibility comes first: FnQL clients join retail protocol-91 servers, retail clients join Windows-hosted FnQL servers, and Steam tickets go through Steam's normal path. Nothing is faked.
+
+===== 3/5 · 179 chars
+[image images/features/fnql-feature-sun-shadows-action.jpg]
+[alt A player rocket-jumps over Thunderstruck, casting a sun shadow across the courtyard.]
+
+On top: GLx and Vulkan renderers, HDR and bloom, shadow-mapped lights, sun shadows from each map's own sky, player highlighting, HRTF audio and a far better console. All optional.
+
+===== 4/5 · 183 chars
+[image images/screenshots/fnql-thunderstruck-action.jpg]
+[alt Players trade rockets and a railgun beam in the open courtyard of Thunderstruck.]
+
+The game modules are open too: FnQL-game is rewritten from observed retail behaviour and runs by default. One cvar per module brings back retail's.
+What's new: https://github.com/themuffinator/FnQL/releases/tag/0.1.0.158-20261116-28e575d7
+
+===== 5/5 · 236 chars
+
+Windows x86 client, plus a Linux i686 dedicated server (no Steam on it yet). GPL-2.0, built on id's Quake III source via ioquake3, Quake3e and FnQ3.
+https://github.com/themuffinator/FnQL
+Unofficial; not affiliated with id, Bethesda, ZeniMax or Valve.

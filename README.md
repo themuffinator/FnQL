@@ -140,8 +140,17 @@ modules and WebUI.
    `tar -xzf fnql-*-linux-x86.tar.gz -C "<Quake Live folder>"`. The tarball
    preserves the executable bits on the engine and renderer modules.
 3. From that folder, start the server with
-   `./fnql.ded +set fs_steampath "$PWD" +set dedicated 2 +map campgrounds ffa`.
+   `./fnql.ded +set fs_steampath "$PWD" +set sv_serverType 2 +set dedicated 2 +map campgrounds ffa`.
+   `sv_serverType 2` (Internet) or `1` (LAN) is required: as on a retail
+   server, the default `0` (Offline) ignores every remote player.
    Keep the two FnQL package sidecars and renderer modules beside the binaries.
+
+The Linux server has no Steam integration yet: it does not log on to Steam,
+so it is not listed in Steam's server browser, does not check Steam tickets
+and does not download Workshop content unattended. Players connect by
+address. Retail clients have been validated joining FnQL servers on
+Windows hosts, where the Steam provider runs Steam's game-server side; a
+Windows host can run `fnql.exe +set sv_serverType 2 +set dedicated 2`.
 
 FnQL discovers conventional Steam libraries on each supported OS; for a
 custom library use `+set fs_steampath "<Quake Live folder>"`. Optional Steam

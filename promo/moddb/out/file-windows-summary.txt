@@ -1,0 +1,1 @@
+FnQL 0.1.0.158, the open-source engine for retail Quake Live, as the Windows x86 client package. Extract it into your Steam Quake Live folder, leave Steam running and launch fnql.exe. Needs your own Steam copy of Quake Live.

@@ -23,7 +23,21 @@
   }
   * { box-sizing: border-box; }
   html { scroll-behavior: smooth; }
-  body { margin: 0; background: var(--bg); color: var(--text); font: 16px/1.6 var(--body); }
+  /* Quake Live's menus sit on a charcoal plate punched with staggered round
+     holes, darker toward the middle. Drawn here in CSS; no retail texture. */
+  html {
+    background-color: #2e2e32;
+    background-image:
+      radial-gradient(circle, #0c0c0d 0 2.7px, rgba(76, 76, 82, .9) 3.1px, transparent 3.6px),
+      radial-gradient(circle, #0c0c0d 0 2.7px, rgba(76, 76, 82, .9) 3.1px, transparent 3.6px);
+    background-size: 8px 13.86px;
+    background-position: 0 0, 4px 6.93px;
+  }
+  body {
+    margin: 0; color: var(--text); font: 16px/1.6 var(--body);
+    background: radial-gradient(ellipse 70% 60% at 50% 45%, rgba(8, 8, 10, .95) 25%, rgba(8, 8, 10, .7) 60%, rgba(8, 8, 10, .3)) fixed;
+    min-height: 100vh;
+  }
   a { color: var(--bright); }
   a:hover { color: #fff; }
   img { max-width: 100%; display: block; }
@@ -82,7 +96,9 @@
     <a href="#facts">Facts</a>
     <a href="#features">Features</a>
     <a href="#showcase">Showcase</a>
+    <a href="#diagrams">Diagrams</a>
     <a href="#screens">Screenshots</a>
+    <a href="#cards">Cards</a>
     <a href="#assets">Logos &amp; banners</a>
     <a href="#faq">FAQ</a>
   </div>
@@ -92,9 +108,9 @@
 
   <section id="about">
     <h1>An open-source engine for the <span class="accent">Quake Live you already own.</span></h1>
-    <p class="lede">FnQL is a modernized replacement engine for the retail Steam release of Quake Live. FnQL players join retail servers, retail players join FnQL servers, and demos, maps, the WebUI and Workshop content keep working. On top come GLx and Vulkan renderers, HDR, raw input with Quake Live's own mouse math, HRTF audio and a modern console.</p>
+    <p class="lede">FnQL is a modernized replacement engine for the retail Steam release of Quake Live. FnQL players join retail servers, retail players join FnQL servers hosted on Windows, and demos, maps, the WebUI and Workshop content keep working. On top come GLx and Vulkan renderers, HDR, raw input with Quake Live's own mouse math, HRTF audio and a modern console.</p>
     <div class="cta">
-      <a class="btn" href="https://github.com/themuffinator/FnQL/releases/latest">Download 0.1.0.158</a>
+      <a class="btn" href="https://github.com/themuffinator/FnQL/releases/latest">Download the latest release</a>
       <a class="btn ghost" href="https://github.com/themuffinator/FnQL">Source on GitHub</a>
       <a class="btn ghost" href="https://github.com/themuffinator/FnQL-game">FnQL-game</a>
     </div>
@@ -119,14 +135,14 @@
     <h2>Highlights</h2>
     <div class="grid">
       <div class="card"><h3>Retail first</h3><p>Protocol 91, <code>.dm_91</code> demos, BSP v47, factories, profiles, the retail WebUI, Steam integration and Workshop content.</p></div>
-      <div class="card"><h3>Plays both ways</h3><p>FnQL joins retail servers; retail clients join FnQL servers and get exactly what a retail server sends.</p></div>
+      <div class="card"><h3>Plays both ways</h3><p>FnQL joins retail servers; retail clients join FnQL servers hosted on Windows and get exactly what a retail server sends.</p></div>
       <div class="card"><h3>Modern rendering</h3><p>GLx and Vulkan renderers with HDR, MSAA and supersampling, bloom, tone mapping, soft particles, liquids and fog.</p></div>
       <div class="card"><h3>See every player</h3><p>Optional rim lighting and outlines in your own enemy and team colours, plus cel shading.</p></div>
       <div class="card"><h3>Real shadows</h3><p>Shadow-mapped dynamic lights, and optional sun shadows from each map's own sky that players cast too.</p></div>
       <div class="card"><h3>Input that matches</h3><p>Raw mouse with Quake Live's CPI scaling and acceleration; classic Quake3e and ioquake3 styles kept.</p></div>
       <div class="card"><h3>Spatial audio</h3><p>OpenAL with HRTF, surround, reverb and occlusion, live device recovery and a software fallback.</p></div>
       <div class="card"><h3>Open game modules</h3><p>The open-source FnQL-game modules run by default since 0.1.0.158, checked against retail by a zero-divergence lockstep harness.</p></div>
-      <div class="card"><h3>Hardened server</h3><p>Rejects hostile downloaded content, survives rcon edge cases and writes match stats as JSON lines without libzmq.</p></div>
+      <div class="card"><h3>Hardened server</h3><p>Rejects hostile downloaded content, survives rcon edge cases and writes match stats as JSON lines without libzmq. The Linux server has no Steam integration yet.</p></div>
     </div>
   </section>
 
@@ -134,6 +150,12 @@
     <h2>Feature showcase</h2>
     <p>Each comparison is one moment of play with only the feature changed. All of these are optional settings.</p>
     <div class="gallery wide" id="showcasegrid"></div>
+  </section>
+
+  <section id="diagrams">
+    <h2>How it works</h2>
+    <p>Diagrams sized for article embeds. Every label stays readable at 620 px wide.</p>
+    <div class="gallery wide" id="diagramgrid"></div>
   </section>
 
   <section id="screens">
@@ -147,12 +169,19 @@
     <div class="grid" id="assetgrid"></div>
   </section>
 
+  <section id="cards">
+    <h2>Spotlight cards</h2>
+    <p>1600×900 cards for social posts, one per feature, plus the current release's highlights.</p>
+    <div class="gallery" id="cardgrid"></div>
+  </section>
+
   <section id="faq">
     <h2>FAQ</h2>
     <details><summary>Is FnQL official?</summary><p>No. It is an independent project, not affiliated with or endorsed by id Software, Bethesda, ZeniMax Media or Valve.</p></details>
     <details><summary>Do I need to own Quake Live?</summary><p>Yes. FnQL uses the game files from your Steam installation and ships none.</p></details>
     <details><summary>Is it a cheat? Can I be banned?</summary><p>FnQL is an engine replacement with no cheating features. It authenticates through Steam's normal session tickets and never fakes them. It is unofficial, so server operators decide which clients they accept.</p></details>
     <details><summary>Which platforms are supported?</summary><p>Official packages are the Windows x86 client and the Linux i686 dedicated server. Retail's client modules and WebUI are 32-bit Windows binaries, so there is no supported native Linux or macOS client for retail play.</p></details>
+    <details><summary>Can I host a server that retail players join?</summary><p>Yes, on Windows: run the client package as a dedicated server (<code>fnql.exe +set sv_serverType 2 +set dedicated 2</code>) and the Steam provider runs Steam's game-server side, as retail does. The Linux i686 server package has no Steam integration yet, so it is not listed in Steam's server browser and does not check Steam tickets; players connect by address. Either way, set <code>sv_serverType</code> 1 or 2, because the default 0 ignores remote players, as on a retail server.</p></details>
     <details><summary>Does it do ray tracing?</summary><p>There is an experimental RTX renderer module whose native path covers a conservative subset of world geometry. GLx and Vulkan are the renderers to use.</p></details>
   </section>
 
@@ -189,7 +218,9 @@
     ["logo/fnql-social-preview-1280x640.png", "Social preview", "PNG · 1280×640"],
     ["banners/fnql-og-1200x630.jpg", "Link preview", "JPG · 1200×630"],
     ["banners/fnql-x-header-1500x500.jpg", "Profile header", "JPG · 1500×500"],
-    ["banners/fnql-moddb-header-1200x300.jpg", "Wide header", "JPG · 1200×300"],
+    ["banners/fnql-moddb-header-950x150.jpg", "ModDB header (no text)", "JPG · 950×150"],
+    ["banners/fnql-square-1080.jpg", "Square", "JPG · 1080×1080"],
+    ["previews/fnql-release-preview-1280x960.jpg", "Release preview", "JPG · 1280×960 (4:3)"],
     ["banners/fnql-youtube-thumb-1280x720.jpg", "Video thumbnail", "JPG · 1280×720"],
   ];
   const showcase = [
@@ -217,7 +248,25 @@
       target.append(fig);
     }
   }
+  const diagrams = [
+    ["fnql-interop.png", "Who plays with whom: protocol 91 both ways, and what each client runs"],
+    ["fnql-lineage.png", "Where FnQL comes from: Quake III GPL source to FnQL, with FnQL-game"],
+    ["fnql-lockstep.png", "How FnQL-game is held to retail: one scripted match, run twice, compared frame by frame"],
+  ];
+  const cards = [
+    ["fnql-whats-new-1600x900.jpg", "What's new in the current release"],
+    ["fnql-spotlight-renderers-1600x900.jpg", "Renderers and HDR"],
+    ["fnql-spotlight-highlighting-1600x900.jpg", "Player highlighting"],
+    ["fnql-spotlight-mouse-1600x900.jpg", "Mouse input"],
+    ["fnql-spotlight-audio-1600x900.jpg", "HRTF audio"],
+    ["fnql-spotlight-console-1600x900.jpg", "The console"],
+    ["fnql-spotlight-capture-1600x900.jpg", "Screenshots and capture"],
+    ["fnql-spotlight-server-1600x900.jpg", "Server hardening"],
+    ["fnql-spotlight-fnql-game-1600x900.jpg", "FnQL-game parity"],
+  ];
   addFigures(document.getElementById("showcasegrid"), "images/features/", showcase);
+  addFigures(document.getElementById("diagramgrid"), "images/diagrams/", diagrams);
+  addFigures(document.getElementById("cardgrid"), "images/cards/", cards);
   const g = document.getElementById("gallery");
   for (const [file, caption] of shots) {
     const fig = document.createElement("figure");

@@ -1,0 +1,8 @@
+FnQL's OpenAL backend supports HRTF headphone positioning, surround output, reverb and geometry-based occlusion. It can pick your output device, recovers when a device disappears, and falls back to the classic software mixer if OpenAL is unavailable.
+
+For headphones, try:
+
+[code]seta s_alHrtf "on"
+snd_restart[/code]
+
+The console reports if your device refuses HRTF. Setup and troubleshooting are in the [url={{links.audio_doc}}]Audio Guide[/url].

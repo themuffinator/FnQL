@@ -1,0 +1,35 @@
+<!--
+ModDB file page: FnQL Linux i686 dedicated server. Upload the tarball exactly
+as GitHub published it, so the SHA-256 below still matches. Category: Server.
+Preview image: images/previews/fnql-release-preview-1280x960.jpg.
+Sources: README.md (Linux dedicated server, Game modules, What's in a
+package), docs/fnql/DEDICATED_SERVER_REPLACEMENT.md (Where FnQL stands),
+release notes.
+-->
+<p><strong>FnQL {{release.version}} dedicated server for Linux</strong> (i686), released {{release.date_long}}. It hosts Quake Live matches on protocol 91 and runs the open-source FnQL-game game module by default. It needs the game files from a Steam copy of Quake Live.</p>
+
+<h2>Install</h2>
+<ol>
+  <li>Install the 32-bit runtime libraries that ldd ./fnql.ded reports on your distribution.</li>
+  <li>Extract the archive into your Quake Live folder: tar -xzf {{release.packages.linux.file}} -C "&lt;Quake Live folder&gt;". The tarball keeps the executable bits.</li>
+  <li>From that folder, start the server: ./fnql.ded +set fs_steampath "$PWD" +set sv_serverType 2 +set dedicated 2 +map campgrounds ffa</li>
+  <li>Keep sv_serverType 2 (Internet) or 1 (LAN) in your server config: as on a retail server, the default 0 (Offline) ignores every remote player.</li>
+  <li>Keep the two FnQL package sidecars and the renderer modules beside the binaries.</li>
+</ol>
+<p>To host retail's own game module instead, add +set vm_gameProvider retail; the i686 build loads retail qagamei386.so directly.</p>
+
+<h2>Know before you host</h2>
+<ul>
+  <li><strong>No Steam on the Linux server yet.</strong> It does not log on to Steam, so it is not listed in Steam's server browser, does not check Steam tickets and has no unattended Workshop downloads. Players connect by address, and retail-client joins have so far been validated against Windows-hosted FnQL servers only. Steam for the Linux server is on the roadmap; until then, a Windows host running fnql.exe +set sv_serverType 2 +set dedicated 2 has Steam's game-server side.</li>
+  <li><strong>Match stats</strong> (ZMQ stats and the sv_statsJournal JSON-lines file) come from FnQL-game, the default module. Retail qagamei386.so produces none on Linux yet.</li>
+</ul>
+
+<h2>New in {{release.version}}</h2>
+{{whats_new}}
+
+<h2>What's in the archive</h2>
+<p>Only redistributable FnQL components (GPL-2.0) and the open-source FnQL-game modules. No Valve redistributables and no retail game content.</p>
+
+<p>Release notes: <a href="{{release.notes_url}}">GitHub release {{release.version}}</a><br>File: {{release.packages.linux.file}} ({{release.packages.linux.size_mb}} MB)<br>SHA-256: {{release.packages.linux.sha256}}</p>
+<p>Bugs and questions: <a href="{{links.issues}}">GitHub issues</a>. Please attach your server log.</p>
+<p><em>FnQL is an independent project and is not affiliated with, endorsed by, or sponsored by id Software, Bethesda, ZeniMax Media, or Valve.</em></p>

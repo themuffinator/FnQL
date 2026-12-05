@@ -1,0 +1,1 @@
+FnQL replaces only the engine of Steam Quake Live. Here is how it joins retail servers, hosts retail players on Windows, keeps your demos and Workshop content working, handles Steam honestly and runs open game modules.

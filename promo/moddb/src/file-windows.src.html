@@ -1,0 +1,26 @@
+<!--
+ModDB file page: FnQL Windows x86 client (MSVC build). Upload the zip exactly
+as GitHub published it, so the SHA-256 below still matches. Category: Full
+Version. Preview image: images/previews/fnql-release-preview-1280x960.jpg.
+Sources: README.md (Getting Started, What's in a package), release notes.
+-->
+<p><strong>FnQL {{release.version}} for Windows</strong>, the Win32 (x86) client package built with MSVC, released {{release.date_long}}. FnQL is an open-source engine for the retail Steam release of Quake Live: it joins retail servers, plays your demos and keeps the WebUI and Workshop working, then adds modern renderers, input, audio and quality of life.</p>
+
+<h2>Install</h2>
+<ol>
+  <li>Install Quake Live on Steam and launch it once, so Steam creates its normal files and your player profile.</li>
+  <li>In Steam, right-click Quake Live, choose Manage, then Browse local files, and extract this zip into that folder.</li>
+  <li>Keep FnQL-pkg.fnz, fnql-web.pak, the renderer modules and the packaged runtime libraries beside fnql.exe.</li>
+  <li>Leave Steam running and launch fnql.exe. The retail quakelive_steam.exe keeps working as before.</li>
+</ol>
+
+<h2>New in {{release.version}}</h2>
+{{whats_new}}
+<p>Upgrading from an earlier FnQL? The vm_gameProvider "retail" that earlier releases saved as their default moves to the new default once, and the console says so. Set vm_gameProvider retail again to stay on the retail game module.</p>
+
+<h2>What's in the zip</h2>
+<p>FnQL's open-source engine (GPL-2.0), its WebUI overlay, the open-source FnQL-game modules and a compiled, closed-source Steam provider (fnql_steam.dll) that talks to the steam_api.dll from your own install. No Valve redistributables and no retail game content. A MinGW build of the same release is on <a href="{{release.notes_url}}">GitHub</a>; most players want this one.</p>
+
+<p>Release notes: <a href="{{release.notes_url}}">GitHub release {{release.version}}</a><br>File: {{release.packages.windows.file}} ({{release.packages.windows.size_mb}} MB)<br>SHA-256: {{release.packages.windows.sha256}}</p>
+<p>Bugs and questions: <a href="{{links.issues}}">GitHub issues</a>. Please attach your console log.</p>
+<p><em>FnQL is an independent project and is not affiliated with, endorsed by, or sponsored by id Software, Bethesda, ZeniMax Media, or Valve.</em></p>

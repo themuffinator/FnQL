@@ -3,8 +3,11 @@
 Every post, page and caption in this folder draws on this file. When a
 release changes the facts, update this file first, then the copy.
 
-Facts here are pinned to release **0.1.0.158** (published 2026-11-16, tag
-`0.1.0.158-20261116-28e575d7`).
+Release-specific facts (version, files, checksums, what's new) live in
+[`release.json`](release.json) and reach every post through placeholders;
+the kit is pinned to **0.1.0.158** until the launch release is cut. Decisions
+about the launch release and its known limitations are in
+[`RELEASE.md`](RELEASE.md). Reviewed 2026-12-05.
 
 ## Positioning
 
@@ -19,7 +22,7 @@ WebUI, Workshop) and adds modern renderers, input, audio and quality-of-life.
 for the retail Steam release of Quake Live. It descends from id Software's
 GPL Quake III source through ioquake3, Quake3e and FnQ3, and it is built
 around one rule: retail compatibility comes first. FnQL players join retail
-protocol-91 servers, retail players join FnQL servers, and your demos, maps,
+protocol-91 servers, retail players join FnQL servers hosted on Windows, and your demos, maps,
 profile and Workshop content keep working. On top of that you get GLx and
 Vulkan renderers, HDR and anti-aliasing, raw input with Quake Live's own mouse
 math, HRTF audio and a far better console. It is free, GPL-2.0, and needs
@@ -40,7 +43,8 @@ Pick one per surface; don't stack them.
    goal. Retail servers, retail clients, `.dm_91` demos, BSP v47 maps, the
    WebUI, factories, profiles and Workshop content all keep working.
 2. **It plays both ways.** FnQL clients join retail servers; retail clients
-   join FnQL servers and see exactly what a retail server sends.
+   join FnQL servers hosted on Windows and see exactly what a retail server
+   sends. (The Linux server has no Steam integration yet; see Guardrails.)
 3. **It looks and feels modern.** GLx and Vulkan renderers, HDR, MSAA and
    supersampling, bloom, tone mapping, high-refresh and high-DPI displays,
    raw mouse input with QL-accurate CPI scaling, HRTF and surround audio.
@@ -51,24 +55,17 @@ Pick one per surface; don't stack them.
    no retail assets, no Valve redistributables, and never fakes Steam
    authentication.
 
-## What's new in 0.1.0.158 (launch hook)
+## The launch hook
 
-- **FnQL-game is on by default.** Servers host the clean-room FnQL-game game
-  module, and players get its cgame and UI, while retail interop holds in
-  both directions. Missing modules fall back to retail ones; any slot can be
-  switched back with `vm_gameProvider retail` (and the cgame/UI equivalents).
-- **Server hardening.** Hostile downloaded maps, models, images, videos and
-  sounds are refused instead of corrupting memory; match stats can no longer
-  inject script into the menu browser; rcon `killserver` crashes, ghost
-  players, Steam-less ban collisions and ZMQ rcon lockouts are fixed.
-- **Stats without libzmq.** `sv_statsJournal <name>.jsonl` appends every
-  match-stats publication to a JSON-lines file.
-- **More hardware for hosts.** The dedicated server builds from source for
-  Linux aarch64, armv7l, ppc64le and ppc64 and moves players exactly as a
-  retail x86 server does. (No release packages for those targets yet.)
-- **Fixes players will notice.** No more system-wide keyboard hook stutter on
-  Windows, correct 5.1/6.1 WAV channel order, Steam working from install paths
-  with non-ASCII characters, and colour codes in centred menu text fixed.
+Launch copy introduces FnQL to people who have never heard of it: what it is,
+that it is still Quake Live, what it adds, how to install it, and the
+straight answers (platforms, the closed Steam provider, what's unfinished).
+What's new in the release is a short section, filled from
+`release.json` → `whats_new` by `{{whats_new}}`. When the kit is re-pinned to
+the launch release, write its `whats_new` and `headlines` from the
+changelog's Highlights; main already holds `com_maxfps 250x` working as in
+retail and incoming Steam voice at retail loudness, both strong hooks for QL
+players, but neither may appear in copy until a release ships them.
 
 ## Proof points (safe to quote)
 
@@ -87,6 +84,10 @@ Pick one per surface; don't stack them.
 | Windowless capture mode (`com_headless 2`) renders real frames | `README.md` Getting Started |
 | FnQL-game parity gates: lockstep harness requires zero divergence from retail qagame | FnQL-game `README.md` |
 | Official packages: Windows x86 client, Linux i686 dedicated server | release 0.1.0.158 assets |
+| Retail-client joins validated against Windows hosts with the Steam provider | `docs/fnql/STEAM_PROVIDER.md`, FnQL-game interop gates |
+| Linux server: no Steam logon, tickets, listing or unattended Workshop yet | `docs/fnql/DEDICATED_SERVER_REPLACEMENT.md` ("Where FnQL stands") |
+| A dedicated server needs `sv_serverType 1` or `2`, as retail does | `docs/fnql/SERVER_CVAR_COMPATIBILITY.md` |
+| Lockstep rig: virtual clock, seeded chance, scripted players, per-frame recording | `docs/fnql/SERVER_LOCKSTEP.md` |
 
 ## Guardrails (don't say these)
 
@@ -112,9 +113,37 @@ Pick one per surface; don't stack them.
 - **Don't hide the closed piece.** The Windows package includes a compiled,
   closed-source Steam provider (`fnql_steam.dll`). The engine is GPL-2.0; the
   provider is a separate binary that talks to Steam. Say so when asked.
+- **Don't say retail players can find or join the Linux server.** The Linux
+  i686 server has no Steam integration yet: it is not listed in Steam's
+  server browser, does not check Steam tickets and has no unattended Workshop
+  downloads, and players connect by address. Retail-client joins are
+  validated against Windows hosts, where the Steam provider runs Steam's
+  game-server side. The kit said otherwise until 2026-12-05.
+- **Every server command carries `+set sv_serverType 2`.** A dedicated server
+  at the default `0` ignores remote players, as a retail one does.
 - **Don't call FnQL-game "finished".** Its milestones are tracked publicly;
   bots in some modes still part from retail after 20–40 seconds, and a few
   cgame cvars remain open.
+
+## Visual identity
+
+- **The Quake Live mesh.** Retail Quake Live's menus sit on a charcoal plate
+  punched with staggered round holes, darker toward the middle, and FnQL's
+  art carries the same look: every darkened area of the key art, banners,
+  previews and cards, the background of every diagram, and the press kit
+  page. It is drawn from scratch (`mesh()` in `tools/compose_art.py`, CSS
+  gradients in `presskit.html`); never paste a texture from the retail
+  install into FnQL art.
+- **Marks.** The fn emblem and the FnQL wordmark only; never the Quake Live
+  logo.
+- **Colour.** FnQL red `#d0141b` for bars and stripes, bright red `#ff3b30`
+  for the second line of a headline, white type, grey `#b8bac2` for detail.
+- **Type.** Montserrat ExtraBold Italic for headlines, Bahnschrift for
+  detail and labels, Consolas for commands.
+- **Shape.** Slanted red stripes at the right edge; a slanted red kicker bar
+  over each title plate.
+- **Truth in pictures.** Screenshots are FnQL's own renders, never retouched;
+  comparisons change one setting and say so in their captions.
 
 ## Name and tone
 
@@ -138,7 +167,10 @@ Pick one per surface; don't stack them.
 | Quake Live on Steam | https://store.steampowered.com/app/282440/Quake_Live/ |
 | Issues / bug reports | https://github.com/themuffinator/FnQL/issues |
 | Project homepage (repo setting) | https://www.darkmatter-quake.com |
-| Community Discord | `TODO: add a permanent invite before launch` |
+| Getting started | https://github.com/themuffinator/FnQL#3-getting-started |
+| Game modules and providers | https://github.com/themuffinator/FnQL/blob/main/docs/fnql/GAME_MODULES.md |
+| Hosting plan and Linux gaps | https://github.com/themuffinator/FnQL/blob/main/docs/fnql/DEDICATED_SERVER_REPLACEMENT.md |
+| Community Discord | `links.discord` in `release.json` (TODO: a permanent invite before launch) |
 
 ## Trademark note (append to long-form posts)
 

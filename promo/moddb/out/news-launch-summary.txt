@@ -1,0 +1,1 @@
+FnQL is an open-source replacement engine for retail Quake Live on Steam. It joins retail servers, plays your demos and keeps the WebUI and Workshop, then adds GLx and Vulkan, HDR, player highlighting, raw input and HRTF audio.

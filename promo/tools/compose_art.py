@@ -11,7 +11,10 @@ they aren't in the Windows fonts folder).
 
 The 2026-11-17 set used, from capture_shots.py output:
 hero fnql-act-hiddenfortress-a, alt fnql-glx-overkill-a,
-thumb fnql-hl-thunderstruck-c.
+thumb fnql-hl-thunderstruck-c. The 2026-12-05 redraw, which added the
+Quake Live mesh plate (see mesh()), used their committed copies:
+images/screenshots/fnql-hiddenfortress-rail.jpg, fnql-overkill-glx.jpg and
+fnql-highlight.jpg. The ModDB header is drawn by compose_promo.py.
 """
 import os
 import sys
@@ -68,9 +71,35 @@ def bottom_fade(w, h, frac, strength=230):
     return g.resize((w, h))
 
 
-def darken(im, mask):
-    black = Image.new("RGB", im.size, (6, 6, 8))
-    return Image.composite(black, im, mask)
+def mesh(w, h, pitch=None, plate=(46, 46, 50), hole=(12, 12, 13), rim=(72, 72, 78)):
+    """Quake Live's perforated-metal look, drawn from scratch.
+
+    Retail Quake Live's menus sit on a charcoal plate punched with staggered
+    round holes (about 7 px apart at 1920x1080), darker toward the middle.
+    This draws that pattern procedurally: no retail texture is copied. Each
+    hole carries a faint lit rim on its lower edge, as if lit from above.
+    """
+    pitch = pitch or max(6, round(w / 240))
+    ss = 4
+    tw, th = pitch * ss, round(pitch * 1.732) * ss
+    tile = Image.new("RGB", (tw, th), plate)
+    d = ImageDraw.Draw(tile)
+    r = pitch * 0.40 * ss
+    for cx, cy in ((0, 0), (tw, 0), (tw / 2, th / 2), (0, th), (tw, th)):
+        d.ellipse([cx - r, cy - r + ss * 0.6, cx + r, cy + r + ss * 0.6], fill=rim)
+        d.ellipse([cx - r, cy - r, cx + r, cy + r], fill=hole)
+    tile = tile.resize((pitch, th // ss), Image.LANCZOS)
+    out = Image.new("RGB", (w, h))
+    for y in range(0, h, tile.height):
+        for x in range(0, w, tile.width):
+            out.paste(tile, (x, y))
+    return out
+
+
+def darken(im, mask, texture=True):
+    """Darken through mask, onto Quake Live's mesh plate unless texture=False."""
+    plate = mesh(*im.size) if texture else Image.new("RGB", im.size, (6, 6, 8))
+    return Image.composite(plate, im, mask)
 
 
 def stripes(im, x0, width, color=RED, n=3, gap=None, slant=None):
@@ -175,7 +204,6 @@ def main():
     (out / "banners").mkdir(parents=True, exist_ok=True)
     keyart(hero, out / "keyart" / "fnql-keyart-1920x1080.jpg")
     keyart(hero, out / "keyart" / "fnql-keyart-1280x720.jpg", 1280, 720)
-    banner(alt, out / "banners" / "fnql-moddb-header-1200x300.jpg", 1200, 300, (0.5, 0.45), 0.36)
     banner(alt, out / "banners" / "fnql-x-header-1500x500.jpg", 1500, 500, (0.5, 0.5), 0.36)
     banner(hero, out / "banners" / "fnql-og-1200x630.jpg", 1200, 630, (0.6, 0.5), 0.5)
     banner(alt, out / "banners" / "fnql-discord-banner-960x540.jpg", 960, 540, (0.5, 0.5), 0.55, small=True)

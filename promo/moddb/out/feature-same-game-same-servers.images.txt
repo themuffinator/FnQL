@@ -1,0 +1,4 @@
+Gallery images to embed in feature-same-game-same-servers.html, after the named heading:
+
+- after "(top)": images/diagrams/fnql-lineage.png | From id Software's GPL Quake III source to FnQL, and FnQL-game from baseq3a
+- after "Both directions": images/diagrams/fnql-interop.png | Who runs what: FnQL and retail clients and servers in every pairing

@@ -1,0 +1,5 @@
+Gallery images to embed in news-launch.html, after the named heading:
+
+- after "(top)": images/keyart/fnql-keyart-1920x1080.jpg | FnQL: an open-source engine for the Quake Live you already own
+- after "A modern engine underneath": images/features/fnql-feature-hdr.jpg | HDR and bloom: classic SDR on the left, FnQL's HDR pipeline on the right (GLx, Cure)
+- after "A modern engine underneath": images/features/fnql-feature-highlight-modes.jpg | Player highlighting: rim light, outline or both, in your own colours. Same frame in every panel

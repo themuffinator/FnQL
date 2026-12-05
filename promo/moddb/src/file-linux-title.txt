@@ -1,0 +1,1 @@
+FnQL {{release.version}} dedicated server for Linux
