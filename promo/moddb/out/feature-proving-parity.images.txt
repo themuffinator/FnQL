@@ -1,3 +1,0 @@
-Gallery images to embed in feature-proving-parity.html, after the named heading:
-
-- after "The lockstep rig": images/diagrams/fnql-lockstep.png | One server, one script, two game modules: the lockstep differential

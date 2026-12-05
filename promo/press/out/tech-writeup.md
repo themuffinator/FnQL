@@ -2,7 +2,7 @@
 
 *For a blog, Hacker News or r/programming. Suggested HN title: "Testing a
 clean-room Quake Live game module against the original, frame by frame".
-Facts are as of FnQL 0.1.0.158 and FnQL-game
+Facts are as of FnQL 0.1.0.166 and FnQL-game
 7a6af1d1; sources: FnQL `docs/fnql/SERVER_LOCKSTEP.md`
 and `docs/fnql/GAME_MODULES.md`, FnQL-game `README.md`, `docs/PLAN.md` and
 `docs/COMPATIBILITY.md`. No retail addresses or disassembly appear here, by
@@ -18,7 +18,7 @@ servers hosted on Windows, and demos, maps and Workshop content keep working.
 
 For most of its life FnQL hosted the retail game modules, the DLLs that hold
 Quake Live's actual rules: `qagame` (the server game), `cgame` (the client
-game) and `ui`. Since release 0.1.0.158 it runs open-source
+game) and `ui`. Since release 0.1.0.166 it runs open-source
 replacements by default, from a companion project called
 [FnQL-game](https://github.com/themuffinator/FnQL-game). This post is about how we convinced
 ourselves that was safe, because the requirement is harsh: a retail Quake Live
@@ -147,7 +147,7 @@ glibc's `math.h` had already defined it as a double, while Windows builds,
 and retail, used the single-precision literal. The difference was enough to
 move sine-driven platforms, angle conversions and weapon spread on Linux
 servers. It showed up when we ran a recorded movement corpus on every target
-architecture, and the fix shipped in 0.1.0.158.
+architecture, and the fix shipped in 0.1.0.166.
 
 **Bots, which are mostly about language.** In Capture the Flag, FnQL-game's
 bots fought as if it were deathmatch. One cause: Quake Live prefixes chat text

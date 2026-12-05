@@ -70,6 +70,7 @@ Captioning rules for these:
 | `keyart/fnql-keyart-1920x1080.jpg` | 1920×1080 | Hero image: ModDB article header, Reddit, press kit, Steam guide |
 | `keyart/fnql-keyart-1280x720.jpg` | 1280×720 | Smaller hero for social posts |
 | `banners/fnql-moddb-header-950x150.jpg` | 950×150 | ModDB page header. ModDB draws the page title over its lower left, so that corner stays plain |
+| `banners/fnql-moddb-logo-1280x960.jpg` | 1280×960 | ModDB profile logo, which must be 4:3 and at least 1024×768: the wordmark large enough to read as a listing thumbnail, with the tagline |
 | `banners/fnql-square-1080.jpg` | 1080×1080 | Square post image (Instagram, Mastodon, Discord embeds, avatars where a logo is too small) |
 | `banners/fnql-x-header-1500x500.jpg` | 1500×500 | X / Bluesky / Mastodon profile header |
 | `banners/fnql-og-1200x630.jpg` | 1200×630 | Link-preview image (Open Graph) for a website or press kit |
@@ -138,11 +139,12 @@ Redraw any group with `python tools/compose_promo.py <group>` (from
   labels and taglines, Consolas for commands.
 - **No Quake Live logo** anywhere in FnQL art, and every hero image carries
   the unofficial line. Several retail maps carry Quake Live signage (Almost
-  Lost, Campgrounds, Furious Heights, Japanese Castles, Lost World). Their
-  screenshots are fine in the gallery as untouched captures, but never
+  Lost, Campgrounds, Furious Heights, Japanese Castles, Lost World,
+  Thunderstruck, whose billboard is small and on the courtyard's far wall).
+  Their screenshots are fine in the gallery as untouched captures, but never
   behind FnQL art: `compose_promo.py` only accepts the shots in its
   `LOGO_FREE` list, and `compose_art.py` takes logo-free shots by
-  convention.
+  convention. Zoom in on a new shot before adding it to `LOGO_FREE`.
 
 ## Logo (`logo/`)
 

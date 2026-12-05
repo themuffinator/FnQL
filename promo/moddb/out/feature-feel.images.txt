@@ -1,3 +1,0 @@
-Gallery images to embed in feature-feel.html, after the named heading:
-
-- after "Capture it": images/fnql-gallery-overview.jpg | Every screenshot in FnQL's gallery was rendered by its windowless capture client on a retail Steam install of Quake Live, with no retouching.

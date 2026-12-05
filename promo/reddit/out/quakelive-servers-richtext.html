@@ -37,11 +37,11 @@ blockquote { border-left: 3px solid #ccc; margin-left: 0; padding-left: 12px; co
 <li><strong>More hardware:</strong> the dedicated server builds from source for Linux aarch64, armv7l (hard-float), ppc64le and ppc64 with FnQL-game's modules. There are no packages for those; Meson builds them.</li>
 </ul>
 <p><strong>Quick start (Linux, connect by address):</strong> install the 32-bit runtime libraries that <code>ldd ./fnql.ded</code> asks for, then:</p>
-<pre><code>tar -xzf fnql-0.1.0.158-20261116-28e575d7-linux-x86.tar.gz -C "&lt;Quake Live folder&gt;"
+<pre><code>tar -xzf fnql-0.1.0.166-20261205-3a26655d-linux-x86.tar.gz -C "&lt;Quake Live folder&gt;"
 cd "&lt;Quake Live folder&gt;"
 ./fnql.ded +set fs_steampath "$PWD" +set dedicated 2 +set sv_serverType 2 +map campgrounds ffa
 </code></pre>
-<p><code>sv_serverType 2</code> matters: like retail, a server left at the default 0 (Offline) ignores every remote player. The package is 6.5 MB; its SHA-256 is <code>defb752635f3ffb07249038e14ff3ac7002795a11ee9900e0034324f14b056d4</code>.</p>
+<p><code>sv_serverType 2</code> matters: like retail, a server left at the default 0 (Offline) ignores every remote player. The package is 6.5 MB; its SHA-256 is <code>7d8a54dbed139dff321fba48fafb9c6f88042baabc508af9f1f7874fe9031db3</code>.</p>
 <p><strong>Quick start (Windows, Steam-published):</strong> extract the Windows package into your Quake Live folder, keep Steam running, and start <code>fnql.exe +set dedicated 2 +set sv_serverType 2 +map campgrounds ffa</code>.</p>
 <p>Download: https://github.com/themuffinator/FnQL/releases/latest</p>
 <p>Server notes and plan, including the Linux Steam gap: https://github.com/themuffinator/FnQL/blob/main/docs/fnql/DEDICATED_SERVER_REPLACEMENT.md</p>

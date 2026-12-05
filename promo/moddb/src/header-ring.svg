@@ -1,0 +1,34 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="666" height="356" viewBox="24 32 666 356">
+  <!-- The emblem's outer ring from misc/branding/fnql-logo.svg (same radii,
+       gradients and dash pattern), drawn alone so the ModDB header can lay it
+       over the static logo. The steel plates and their black joints travel
+       round while the gradients stay put, so the light stays fixed as the
+       ring turns. One turn takes 24 s; 829.38 is the ring's circumference
+       (2 x pi x 132), two steel periods and eight joint periods, so the loop
+       is seamless. Keep the geometry in step with the logo. -->
+  <style>
+    .turn { animation: turn 24s linear infinite; }
+    @keyframes turn { to { stroke-dashoffset: -829.38; } }
+    @media (prefers-reduced-motion: reduce) { .turn { animation: none; } }
+  </style>
+  <defs>
+    <linearGradient id="steel" x1="0" y1="-150" x2="0" y2="150" gradientUnits="userSpaceOnUse">
+      <stop offset="0" stop-color="#ffffff"/>
+      <stop offset=".45" stop-color="#c9cdd3"/>
+      <stop offset=".55" stop-color="#8d9299"/>
+      <stop offset="1" stop-color="#e9ebee"/>
+    </linearGradient>
+    <linearGradient id="gunmetal" x1="-150" y1="-150" x2="150" y2="150" gradientUnits="userSpaceOnUse">
+      <stop offset="0" stop-color="#4a4e55"/>
+      <stop offset=".5" stop-color="#17181b"/>
+      <stop offset="1" stop-color="#3a3d43"/>
+    </linearGradient>
+  </defs>
+  <g transform="translate(200 200)">
+    <circle r="132" fill="none" stroke="url(#gunmetal)" stroke-width="20"/>
+    <circle class="turn" r="132" fill="none" stroke="url(#steel)" stroke-width="20"
+            stroke-dasharray="207.3 207.4" transform="rotate(180)"/>
+    <circle class="turn" r="132" fill="none" stroke="#08080a" stroke-width="22"
+            stroke-dasharray="5 98.67" transform="rotate(-1.1)"/>
+  </g>
+</svg>

@@ -36,7 +36,7 @@ thread fits X's 280 and Bluesky's 300; Steam BBCode tags balance. Every
 
 | Folder | Guides | Built copy |
 | --- | --- | --- |
-| **moddb/** | [PAGE.md](moddb/PAGE.md) (mod page), [FILES.md](moddb/FILES.md) (file pages), [NEWS.md](moddb/NEWS.md) (launch news), [FEATURES.md](moddb/FEATURES.md) (five feature articles), [MEDIA.md](moddb/MEDIA.md) (gallery) | Page description and summary, two file pages, the news post, five articles, each with its image list |
+| **moddb/** | [PAGE.md](moddb/PAGE.md) (mod page and theme), [FILES.md](moddb/FILES.md) (file pages), [NEWS.md](moddb/NEWS.md) (launch news), [FEATURES.md](moddb/FEATURES.md) (five feature articles), [MEDIA.md](moddb/MEDIA.md) (gallery) | Page description, summary and custom style (`theme.css`), two file pages, the news post, five articles, each with its image list |
 | **steam/** | [DISCUSSION.md](steam/DISCUSSION.md), [GUIDE.md](steam/GUIDE.md) | Hub discussion, server post, ten guide sections, all in Steam BBCode |
 | **reddit/** | [r-QuakeLive.md](reddit/r-QuakeLive.md), [r-quake.md](reddit/r-quake.md), [r-QuakeLive-servers.md](reddit/r-QuakeLive-servers.md) | Each post as Markdown, plus a rich-text page with copy buttons for the fancy-pants editor |
 | **social/** | [POSTS.md](social/POSTS.md), [DISCORD.md](social/DISCORD.md), [VIDEO.md](social/VIDEO.md) | X and Bluesky/Mastodon launch threads, eight spotlights, three Discord messages, the YouTube title and description |

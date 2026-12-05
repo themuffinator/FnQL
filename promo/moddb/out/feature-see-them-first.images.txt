@@ -1,9 +1,0 @@
-Gallery images to embed in feature-see-them-first.html, after the named heading:
-
-- after "Player highlighting: see them first": images/features/fnql-feature-highlight-modes.jpg | Player highlighting on one frame: off, rim light, outline, both, and a custom colour (Thunderstruck, Vulkan).
-- after "Player highlighting: see them first": images/features/fnql-feature-highlight-team.jpg | Team-coloured highlighting in a Thunderstruck TDM, seen from the blue team (cl_playerHighlight 3).
-- after "Cel shading": images/features/fnql-feature-celshading.jpg | Cel shading on Thunderstruck: banded model light, model outlines and world edge lines. Stronger than the defaults so it reads at thumbnail size: r_celShadingSteps 3, r_celOutlineScale 1.05, r_celShadingWorldWidth 3.5, r_celShadingWorldDepthThreshold 0.0008.
-- after "Sun shadows from each map's own sky": images/features/fnql-feature-sun-shadows-action.jpg | Sun shadows in play: a player rocket-jumps over Thunderstruck and casts a shadow on the courtyard (r_csmShadows 1).
-- after "Dynamic lights that cast shadows": images/features/fnql-feature-dlight-shadows.jpg | Shadow-mapped dynamic lights on the Campgrounds stage, shown with two r_dlightTest diagnostic test lights rather than weapon fire, without and with shadows.
-- after "HDR, bloom and tone mapping": images/features/fnql-feature-hdr.jpg | Cure's hall on GLx: classic SDR without bloom on the left, FnQL's HDR pipeline with bloom and the filmic tone curve on the right.
-- after "GLx or Vulkan": images/screenshots/fnql-cure-vk.jpg | Cure on the Vulkan renderer, with HDR, bloom and 8x MSAA.

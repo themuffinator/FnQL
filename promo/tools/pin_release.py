@@ -9,6 +9,11 @@ the GitHub CLI (`gh`, signed in or not; the repository is public) and
 rewrites the "release" block of promo/release.json. Every other block in that
 file (what's new, campaign links, launch dates) is written by hand and kept.
 Run promo/tools/build_copy.py afterwards to refresh the paste-ready copy.
+
+release.moddb holds the release's ModDB file pages, which exist only after
+they are posted (promo/moddb/FILES.md). Pinning a new tag resets them to
+TODO, so the build lists the copy waiting for them; re-pinning the same tag
+keeps them.
 """
 import json
 import subprocess
@@ -94,6 +99,14 @@ def main() -> None:
     }
 
     data = json.loads(RELEASE_JSON.read_text(encoding="utf-8")) if RELEASE_JSON.exists() else {}
+    old = data.get("release") or {}
+    if old.get("tag") == tag and isinstance(old.get("moddb"), dict):
+        block["moddb"] = old["moddb"]
+    else:
+        block["moddb"] = {
+            key: f"TODO: ModDB file page for the {key} package (moddb/FILES.md)"
+            for key in ("windows", "linux")
+        }
     data["release"] = block
     RELEASE_JSON.write_text(json.dumps(data, indent=2, ensure_ascii=False) + "\n", encoding="utf-8")
     print(f"pinned {tag}: {', '.join(sorted(packages))}")

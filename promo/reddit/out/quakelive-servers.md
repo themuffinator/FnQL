@@ -19,11 +19,11 @@ If you host Quake Live servers, FnQL might be worth a look. It's an open-source 
 
 **Quick start (Linux, connect by address):** install the 32-bit runtime libraries that `ldd ./fnql.ded` asks for, then:
 
-    tar -xzf fnql-0.1.0.158-20261116-28e575d7-linux-x86.tar.gz -C "<Quake Live folder>"
+    tar -xzf fnql-0.1.0.166-20261205-3a26655d-linux-x86.tar.gz -C "<Quake Live folder>"
     cd "<Quake Live folder>"
     ./fnql.ded +set fs_steampath "$PWD" +set dedicated 2 +set sv_serverType 2 +map campgrounds ffa
 
-`sv_serverType 2` matters: like retail, a server left at the default 0 (Offline) ignores every remote player. The package is 6.5 MB; its SHA-256 is `defb752635f3ffb07249038e14ff3ac7002795a11ee9900e0034324f14b056d4`.
+`sv_serverType 2` matters: like retail, a server left at the default 0 (Offline) ignores every remote player. The package is 6.5 MB; its SHA-256 is `7d8a54dbed139dff321fba48fafb9c6f88042baabc508af9f1f7874fe9031db3`.
 
 **Quick start (Windows, Steam-published):** extract the Windows package into your Quake Live folder, keep Steam running, and start `fnql.exe +set dedicated 2 +set sv_serverType 2 +map campgrounds ffa`.
 

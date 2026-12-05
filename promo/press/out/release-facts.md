@@ -1,25 +1,25 @@
-# FnQL 0.1.0.158: release facts
+# FnQL 0.1.0.166: release facts
 
 Built from `promo/release.json` by `promo/tools/build_copy.py`; do not edit
 `out/` by hand. Background and decisions: `promo/RELEASE.md`.
 
 | | |
 | --- | --- |
-| Version | 0.1.0.158 |
-| Released | 16 November 2026 |
-| Tag | `0.1.0.158-20261116-28e575d7` |
-| Engine commit | `28e575d7` |
+| Version | 0.1.0.166 |
+| Released | 5 December 2026 |
+| Tag | `0.1.0.166-20261205-3a26655d` |
+| Engine commit | `3a26655d` |
 | FnQL-game modules | `7a6af1d1` |
-| Release notes | https://github.com/themuffinator/FnQL/releases/tag/0.1.0.158-20261116-28e575d7 |
+| Release notes | https://github.com/themuffinator/FnQL/releases/tag/0.1.0.166-20261205-3a26655d |
 | Latest release | https://github.com/themuffinator/FnQL/releases/latest |
 
 ## Packages
 
 | Package | File | Size | SHA-256 |
 | --- | --- | --- | --- |
-| Windows x86 client (MSVC build) | `fnql-0.1.0.158-20261116-28e575d7-windows-msvc-x86.zip` | 8.4 MB | `08bab862e7614b41cd3f0b0e98ab9b4c08325892abe48077b8b6ac3e2cc153a9` |
-| Windows x86 client (MinGW build) | `fnql-0.1.0.158-20261116-28e575d7-windows-mingw-x86.zip` | 12.2 MB | `a015f3c8f236637c2d4ab1c231595d29e3a67b270d64987e06e085ba8dd61ea3` |
-| Linux i686 dedicated server | `fnql-0.1.0.158-20261116-28e575d7-linux-x86.tar.gz` | 6.5 MB | `defb752635f3ffb07249038e14ff3ac7002795a11ee9900e0034324f14b056d4` |
+| Windows x86 client (MSVC build) | `fnql-0.1.0.166-20261205-3a26655d-windows-msvc-x86.zip` | 8.5 MB | `6f475762e9a0128e9da1c4b56a7af9477df3112632a96a18341b7e50fa0cd144` |
+| Windows x86 client (MinGW build) | `fnql-0.1.0.166-20261205-3a26655d-windows-mingw-x86.zip` | 12.3 MB | `aa3f521bd06c70a03bacdacb99847bdcc793b5d77be9e3e30c7742b742fdba3b` |
+| Linux i686 dedicated server | `fnql-0.1.0.166-20261205-3a26655d-linux-x86.tar.gz` | 6.5 MB | `7d8a54dbed139dff321fba48fafb9c6f88042baabc508af9f1f7874fe9031db3` |
 
 Recommend the MSVC Windows build to players. The MinGW build is the same
 client from another toolchain. Mirror the MSVC zip and the Linux tarball on
@@ -27,11 +27,11 @@ ModDB exactly as GitHub published them, so these checksums still match.
 
 ## What's new
 
-- FnQL-game is on by default: servers host its open-source game module and players get its cgame and UI. FnQL players still join retail servers, and retail clients still join FnQL servers hosted on Windows. `vm_gameProvider retail` (and the cgame and UI equivalents) switches a slot back.
-- A tougher dedicated server: hostile downloaded maps, models, images, videos and sounds are refused instead of corrupting memory, and rcon crashes, ghost players and Steam-less ban collisions are fixed.
-- `sv_statsJournal` writes every match-stats publication to a JSON-lines file, no libzmq needed.
-- The dedicated server builds from source for Linux aarch64, armv7l, ppc64le and ppc64 and moves players exactly as a retail x86 server does.
-- No more Windows keyboard-hook stutter, correct 5.1 and 6.1 WAV channel order, and Steam working from install folders with non-ASCII names.
+- `com_maxfps 250x` works as it does in retail Quake Live: the value is kept and lifts the 250 FPS cap instead of being reset to 125, and other bounded game cvars accept trailing text the way retail does.
+- Incoming Steam voice chat plays at retail loudness, about 6 dB above the loudest game sound and independent of `s_volume`. `s_voiceVolume` above 1 raises it further, and `s_volume 0` still silences it.
+- `fnql.exe` shows FnQL's own fn emblem as its icon instead of the Quake Live symbol.
+- The README and the HTML readme in every package are rewritten for players. The Linux server quick start now sets `sv_serverType 2` and says that the Linux server has no Steam integration yet.
+- Releases ship only fully supported targets: the x86_64 packages briefly attached to 0.1.0.158 are withdrawn until Steam, the WebUI and retail modules work there. x86_64 still builds from source.
 
 ## Install
 
@@ -40,7 +40,7 @@ right-click Quake Live → Manage → Browse local files, extract the zip there,
 leave Steam running and launch `fnql.exe`.
 
 **Linux i686 dedicated server.** Install the 32-bit libraries `ldd ./fnql.ded`
-reports, extract with `tar -xzf fnql-0.1.0.158-20261116-28e575d7-linux-x86.tar.gz -C "<Quake
+reports, extract with `tar -xzf fnql-0.1.0.166-20261205-3a26655d-linux-x86.tar.gz -C "<Quake
 Live folder>"`, then run
 `./fnql.ded +set fs_steampath "$PWD" +set sv_serverType 2 +set dedicated 2 +map campgrounds ffa`
 from that folder. `sv_serverType 2` (Internet) or `1` (LAN) is required; the

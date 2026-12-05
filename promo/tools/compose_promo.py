@@ -3,8 +3,8 @@
 
     python promo/tools/compose_promo.py            # draw everything
     python promo/tools/compose_promo.py previews   # one group: header,
-                                                   # previews, diagrams,
-                                                   # cards, square
+                                                   # logo, previews,
+                                                   # diagrams, cards, square
 
 Writes into promo/images/:
 
@@ -12,6 +12,9 @@ Writes into promo/images/:
                                           shows it. No text: ModDB draws the
                                           page title over its lower left,
                                           which is kept dark.
+  banners/fnql-moddb-logo-1280x960.jpg    ModDB profile logo, the 4:3 image
+                                          shown when browsing mods. No
+                                          version, so it outlives releases.
   previews/fnql-release-preview-1280x960.jpg
                                           4:3 preview for the ModDB file pages
                                           and news post, with the version from
@@ -30,7 +33,8 @@ Writes into promo/images/:
 Sources are the screenshots in promo/images/screenshots (rendered by FnQL;
 see images/README.md). Only shots in LOGO_FREE are used: several retail maps
 carry Quake Live signage (Almost Lost, Campgrounds, Furious Heights, Japanese
-Castles, Lost World), and FnQL art never shows the Quake Live logo. Needs Pillow and the fonts compose_art.py uses, plus
+Castles, Lost World, Thunderstruck), and FnQL art never shows the Quake Live
+logo. Needs Pillow and the fonts compose_art.py uses, plus
 Consolas for console text (FNQL_FONTS_DIR overrides the Windows fonts folder).
 """
 from __future__ import annotations
@@ -62,19 +66,21 @@ GOOD = (88, 196, 120)
 
 # Screenshots with no Quake Live signage in frame. The others are fine in the
 # gallery, as untouched captures of the retail maps, but not behind FnQL art.
+# Thunderstruck (fnql-thunderstruck-action.jpg, fnql-highlight.jpg) has a
+# QUAKE LIVE billboard on the courtyard's far wall, small but readable.
 LOGO_FREE = {
     "fnql-cure-glx.jpg", "fnql-cure-vk.jpg", "fnql-elder-vk.jpg",
-    "fnql-hiddenfortress-rail.jpg", "fnql-highlight.jpg", "fnql-overkill-glx.jpg",
-    "fnql-thunderstruck-action.jpg",
+    "fnql-hiddenfortress-rail.jpg", "fnql-overkill-glx.jpg",
 }
-COLLAGE = ["fnql-cure-glx.jpg", "fnql-elder-vk.jpg", "fnql-overkill-glx.jpg",
-           "fnql-thunderstruck-action.jpg", "fnql-hiddenfortress-rail.jpg", "fnql-highlight.jpg"]
+# The four distinct scenes (the two Cure shots share one view).
+COLLAGE = ["fnql-hiddenfortress-rail.jpg", "fnql-cure-glx.jpg",
+           "fnql-elder-vk.jpg", "fnql-overkill-glx.jpg"]
 
 ARTICLES = {
     # slug: (screenshot, focus, plate lines, kicker)
     "same-game-same-servers": ("fnql-cure-vk.jpg", (0.5, 0.5), ["SAME GAME,", "SAME SERVERS"], "COMPATIBILITY"),
-    "proving-parity": ("fnql-thunderstruck-action.jpg", (0.5, 0.45), ["FRAME", "BY FRAME"], "UNDER THE HOOD"),
-    "see-them-first": ("fnql-highlight.jpg", (0.5, 0.45), ["SEE THEM", "FIRST"], "VISUALS"),
+    "proving-parity": ("fnql-overkill-glx.jpg", (0.5, 0.5), ["FRAME", "BY FRAME"], "UNDER THE HOOD"),
+    "see-them-first": ("fnql-cure-glx.jpg", (0.4, 0.5), ["SEE THEM", "FIRST"], "VISUALS"),
     "feel": ("fnql-hiddenfortress-rail.jpg", (0.55, 0.5), ["FEEL THE", "DIFFERENCE"], "INPUT · AUDIO · DISPLAY"),
     "host-it": ("fnql-elder-vk.jpg", (0.6, 0.5), ["HOST", "IT"], "SERVER OPERATORS"),
 }
@@ -87,7 +93,7 @@ SPOTLIGHTS = {
               "Raw input with Quake Live's own CPI scaling and acceleration maths", None),
     "audio": ("fnql-cure-vk.jpg", (0.5, 0.5), ["HEAR WHERE", "THEY ARE."],
               "OpenAL with HRTF headphone positioning, surround and occlusion", None),
-    "highlighting": ("fnql-highlight.jpg", (0.5, 0.45), ["SEE THEM", "FIRST."],
+    "highlighting": ("fnql-hiddenfortress-rail.jpg", (0.6, 0.5), ["SEE THEM", "FIRST."],
                      "Rim light, outline or both, in your own enemy and team colours", "cl_playerHighlight 3"),
     "console": ("fnql-overkill-glx.jpg", (0.5, 0.5), ["A BETTER", "CONSOLE."],
                 "Scalable TTF text, live completion, clipboard and mouse selection", None),
@@ -95,7 +101,7 @@ SPOTLIGHTS = {
                 "Screenshots at any resolution, cubemaps, FFmpeg video piping", None),
     "server": ("fnql-elder-vk.jpg", (0.5, 0.5), ["A SERVER", "THAT SAYS NO."],
                "Hostile downloads refused, rcon crashes fixed, identities kept apart", None),
-    "fnql-game": ("fnql-thunderstruck-action.jpg", (0.5, 0.45), ["OPEN MODULES,", "ZERO DIVERGENCE."],
+    "fnql-game": ("fnql-elder-vk.jpg", (0.35, 0.5), ["OPEN MODULES,", "ZERO DIVERGENCE."],
                   "FnQL-game is held to retail frame by frame in a lockstep harness", None),
 }
 
@@ -112,8 +118,8 @@ def shot(name: str) -> Image.Image:
     return Image.open(SHOTS / name).convert("RGB")
 
 
-def collage(w: int = 1920, h: int = 1080, cols: int = 3, gap: int = 10) -> Image.Image:
-    """A 3x2 contact sheet of logo-free shots, for the capture card."""
+def collage(w: int = 1920, h: int = 1080, cols: int = 2, gap: int = 10) -> Image.Image:
+    """A 2x2 contact sheet of logo-free shots, for the capture card."""
     rows = (len(COLLAGE) + cols - 1) // cols
     cw, ch = (w - gap * (cols + 1)) // cols, (h - gap * (rows + 1)) // rows
     im = Image.new("RGB", (w, h), (10, 10, 12))
@@ -213,6 +219,22 @@ def release_preview() -> None:
     text(im, (76, 872), "THE ENGINE FOR THE QUAKE LIVE YOU OWN ON STEAM", 30, font=SUB, fill=(225, 225, 230), spacing=3)
     disclaimer(im, 15)
     save(im, IMAGES / "previews" / "fnql-release-preview-1280x960.jpg")
+
+
+def moddb_logo() -> None:
+    """ModDB's 4:3 profile logo: the wordmark large enough to read as a
+    listing thumbnail, and the tagline under it."""
+    w, h = 1280, 960
+    im = preview_frame(shot("fnql-hiddenfortress-rail.jpg"), (0.6, 0.5))
+    size, gap = 62, 76
+    y = h - 96 - size - gap          # top of the first tagline line
+    lw = 700
+    lh = round(LOGO.height * lw / LOGO.width)
+    paste_logo(im, lw, (68, y - 40 - lh))
+    text(im, (82, y), "THE QUAKE LIVE YOU OWN.", size, fill=WHITE)
+    text(im, (82, y + gap), "REBUILT ENGINE.", size, fill=BRIGHT)
+    disclaimer(im, 15)
+    save(im, IMAGES / "banners" / "fnql-moddb-logo-1280x960.jpg")
 
 
 def lockstep_strip(im: Image.Image, x: int, y: int, cells: int, cell: int) -> None:
@@ -463,7 +485,7 @@ def whats_new_card() -> None:
     if not heads:
         print("skipped cards/fnql-whats-new: release.json has no headlines")
         return
-    im = card_frame("fnql-thunderstruck-action.jpg", (0.55, 0.45))
+    im = card_frame("fnql-cure-glx.jpg", (0.5, 0.5))
     d = ImageDraw.Draw(im, "RGBA")
     paste_logo(im, 330, (72, 60))
     text(im, (72, 290), "WHAT'S NEW IN", 56, fill=WHITE)
@@ -480,6 +502,7 @@ def whats_new_card() -> None:
 
 GROUPS = {
     "header": [moddb_header],
+    "logo": [moddb_logo],
     "previews": [release_preview, article_previews],
     "diagrams": [lineage, interop, lockstep],
     "cards": [spotlight_cards, whats_new_card],

@@ -17,7 +17,7 @@ A few things sourceport people might find interesting:
 - **A windowless client:** `+set com_headless 2` renders real frames without ever opening a window. Every screenshot in this post was captured that way.
 - **Dedicated servers beyond x86:** the server builds from source for Linux aarch64, armv7l, ppc64le and ppc64 and moves players exactly as a retail x86 server does, so retail clients predict them without error. Release packages are the Windows x86 client and the Linux i686 server, which has no Steam integration yet.
 
-Latest release (0.1.0.158, 16 November 2026): https://github.com/themuffinator/FnQL/releases/latest
+Latest release (0.1.0.166, 5 December 2026): https://github.com/themuffinator/FnQL/releases/latest
 
 Source (GPL-2.0): https://github.com/themuffinator/FnQL
 

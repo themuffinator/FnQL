@@ -21,7 +21,24 @@ Both pages take `images/previews/fnql-release-preview-1280x960.jpg` as their
 preview image. It carries the version number, so redraw it after re-pinning
 with `python tools/compose_promo.py previews` (from `promo/`).
 
+## Posted
+
+| Release | Windows | Linux |
+| --- | --- | --- |
+| 0.1.0.166 (2026-12-05) | https://www.moddb.com/mods/fnql/downloads/fnql-010166-for-windows | https://www.moddb.com/mods/fnql/downloads/fnql-010166-dedicated-server-for-linux |
+
+Files are moderated (about a day) before visitors can download them. Both
+0.1.0.166 pages were public, with working downloads, on 2026-12-05. Record
+each release's page URLs in `release.json` → `release.moddb` (`windows`,
+`linux`): the news post links to them, and a re-pin resets them to TODO.
+
 ## Uploading
+
+ModDB can fetch the package itself: click "upload a file from a URL" under
+Upload file, paste the GitHub asset URL (`release.packages.*.url`) and press
+"Upload from URL". It stores the exact bytes; after saving, compare the MD5
+on the file page with `md5sum` of the checked download below. 0.1.0.166 went
+up this way and both hashes matched.
 
 1. Download the two archives from the GitHub release. Don't repack or rename
    them: the description quotes their SHA-256, and anyone checking a ModDB

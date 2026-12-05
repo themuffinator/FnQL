@@ -1,5 +1,5 @@
 <!--
-ModDB news post for the launch. Type: News, category Releases. Preview image:
+ModDB news post for the launch. Type: News (tags, no category). Preview image:
 images/previews/fnql-release-preview-1280x960.jpg. ModDB puts a post on its
 front page only if it has images or video and relevant links, so embed the
 gallery images marked below.
@@ -36,11 +36,11 @@ docs/fnql/DEDICATED_SERVER_REPLACEMENT.md (Linux gaps).
 <h2>Get it</h2>
 <ol>
   <li>Install <a href="{{links.steam_store}}">Quake Live on Steam</a> and launch it once.</li>
-  <li>Download the Windows package from this page or from <a href="{{links.latest}}">GitHub</a>.</li>
+  <li>Download the <a href="{{release.moddb.windows}}">Windows package</a> here on ModDB, or from <a href="{{links.latest}}">GitHub</a>.</li>
   <li>In Steam, right-click Quake Live, choose Manage, then Browse local files, and extract the zip there.</li>
   <li>Leave Steam running and launch fnql.exe.</li>
 </ol>
-<p>Server operators can also grab the Linux i686 dedicated server package. It has no Steam integration yet: it is not listed in Steam's server browser and does not check Steam tickets, so players connect by address. For a Steam-side server today, host on Windows with fnql.exe +set sv_serverType 2 +set dedicated 2.</p>
+<p>Server operators can also grab the <a href="{{release.moddb.linux}}">Linux i686 dedicated server package</a>. It has no Steam integration yet: it is not listed in Steam's server browser and does not check Steam tickets, so players connect by address. For a Steam-side server today, host on Windows with fnql.exe +set sv_serverType 2 +set dedicated 2.</p>
 
 <h2>Straight answers</h2>
 <ul>
@@ -52,7 +52,7 @@ docs/fnql/DEDICATED_SERVER_REPLACEMENT.md (Linux gaps).
 
 <h2>Links</h2>
 <ul>
-  <li>Download: <a href="{{links.latest}}">latest release</a> (or the mirror on this page)</li>
+  <li>Download on ModDB: <a href="{{release.moddb.windows}}">Windows client</a> and <a href="{{release.moddb.linux}}">Linux dedicated server</a>, or the <a href="{{links.latest}}">latest release</a> on GitHub</li>
   <li>Release notes: <a href="{{release.notes_url}}">{{release.version}}</a></li>
   <li>Source (GPL-2.0): <a href="{{links.repo}}">FnQL on GitHub</a> and <a href="{{links.game_repo}}">FnQL-game</a></li>
   <li>Bugs and questions: <a href="{{links.issues}}">GitHub issues</a>. Please attach your console log.</li>

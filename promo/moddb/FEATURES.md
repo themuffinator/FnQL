@@ -3,16 +3,21 @@
 Five long-form articles that keep the page active through the weeks after
 launch, one or two a week (`PLAN.md`, Phases 1 and 2). Each one goes deep on
 one part of FnQL, with images, and ends with links and the trademark line.
-Submit them as drafts once the page is approved. Articles are moderated, so
+The page is live (since 2026-12-05), so submit them as drafts whenever they
+are ready. Articles are moderated, so
 queue each one at least two days before its date.
 
 For each article, paste from `out/`:
 
 - `<slug>-title.txt` into Title;
 - `<slug>-summary.txt` into Summary;
-- `<slug>.html` into the body, with the editor in source (HTML) mode;
-- each image in `<slug>.images.txt` after the heading it names, with its
-  caption. Upload the images to the gallery first.
+- `<slug>.html` into the body, through the editor's Source code dialog.
+
+The body already carries its images: every image the articles use is in
+the gallery, so the build writes ModDB's gallery embed and the caption
+where the source's `<!-- image: ... -->` note sits (`gallery.json`). A
+`<slug>.images.txt` appears only if an article names an image that is not
+in the gallery yet; upload it, add it to `gallery.json` and rebuild.
 
 Type is always **Feature**. The preview image is
 `images/previews/fnql-article-<slug>-1280x960.jpg`.

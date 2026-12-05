@@ -20,10 +20,12 @@ What each kind of source becomes:
                     paragraph and splits lists apart. The build refuses tags
                     outside the set ModDB renders, unbalanced tags, empty
                     paragraphs, and a "#" before a letter in visible text
-                    (ModDB links #word to a tag page). Comments are dropped;
-                    "<!-- image: path | caption -->" comments are listed in
-                    name.images.txt so the poster knows which gallery image
-                    to embed where.
+                    (ModDB links #word to a tag page). Comments are dropped.
+                    An "<!-- image: path | caption -->" comment between
+                    blocks becomes ModDB's gallery embed and an italic
+                    caption when moddb/gallery.json lists the image;
+                    otherwise it is listed in name.images.txt so the poster
+                    knows which image to upload and embed where.
   *summary*.txt     A plain-text summary field: one paragraph, at most 250
                     characters, which is where ModDB cuts listings off.
   *.txt             Plain text, filled.
@@ -40,10 +42,23 @@ What each kind of source becomes:
                     300 characters with links in full, as Bluesky counts them.
   *.bbcode          Steam BBCode: tags must balance and the text may hold no
                     emoji, which Steam's forums may not display.
+  name.css          A ModDB profile style (Customize). Comments and blank
+                    lines are stripped, as ModDB stores it. The build refuses
+                    what ModDB's validator rejects: any "<" or ">", any
+                    non-ASCII character or backslash, @import, and url()s
+                    that are neither https nor data. It also refuses the
+                    names of ModDB's advertising classes, even in a source
+                    comment: ModDB silently drops a save that names them.
+                    "url(inline:path)" becomes a base64 data: URL of that
+                    SVG or PNG (path relative to the style, inside the
+                    repository; SVG comments and spacing are dropped first),
+                    so a style can carry its own images past the validator.
+  *.svg, *.png      Assets for url(inline:...); not built on their own.
 """
 from __future__ import annotations
 
 import argparse
+import base64
 import html
 import json
 import re
@@ -53,6 +68,7 @@ from pathlib import Path
 
 PROMO = Path(__file__).resolve().parents[1]
 RELEASE_JSON = PROMO / "release.json"
+GALLERY_JSON = PROMO / "moddb" / "gallery.json"
 CHANNELS = ("moddb", "steam", "reddit", "social", "press")
 
 MODDB_TAGS = {"h2", "h3", "p", "ul", "ol", "li", "strong", "em", "a", "br", "iframe"}
@@ -131,12 +147,14 @@ def fill(text: str, data: dict, kind: str, source: Path, todos: list[str]) -> st
 class _Flattener(HTMLParser):
     """Re-emits HTML with whitespace collapsed, tracking what ModDB needs."""
 
-    def __init__(self) -> None:
+    def __init__(self, gallery: dict | None = None) -> None:
         super().__init__(convert_charrefs=False)
         self.out: list[str] = []
         self.stack: list[str] = []
         self.errors: list[str] = []
         self.images: list[tuple[str, str]] = []
+        self.embeds: list[str] = []
+        self.gallery = gallery or {}
         self.last_heading = "(top)"
         self._heading_text: list[str] | None = None
 
@@ -184,8 +202,26 @@ class _Flattener(HTMLParser):
 
     def handle_comment(self, data):
         match = re.match(r"\s*image:\s*(.+?)\s*(?:\|\s*(.*?))?\s*$", data, re.S)
-        if match:
-            self.images.append((self.last_heading, f"{match.group(1)}" + (f" | {match.group(2)}" if match.group(2) else "")))
+        if not match:
+            return
+        path, caption = match.group(1), re.sub(r"\s+", " ", match.group(2) or "").strip()
+        entry = self.gallery.get("images", {}).get(path)
+        if entry is None:
+            self.images.append((self.last_heading, path + (f" | {caption}" if caption else "")))
+            return
+        if self.stack:
+            self.errors.append(f"image note for {path} sits inside <{self.stack[-1]}>; put it between blocks")
+            return
+        # ModDB's own gallery embed (its 620 px cache), then the caption
+        title = html.escape(entry["title"], quote=True)
+        embed = (
+            f'<p><a href="{self.gallery["base"]}{entry["slug"]}" title="{title} - ModDB" target="_blank">'
+            f'<img src="{self.gallery["media"]}{entry["file"]}" alt="{title}"></a></p>'
+        )
+        if caption:
+            embed += f"<p><em>{html.escape(caption, quote=False)}</em></p>"
+        self.out.append(f"\x00{len(self.embeds)}\x00")
+        self.embeds.append(embed)
 
 
 class _Text(HTMLParser):
@@ -211,19 +247,21 @@ class _Text(HTMLParser):
         return re.sub(r"\s+", " ", "".join(parser.parts)).strip()
 
 
-def flatten_moddb(markup: str, source: Path) -> tuple[str, list[tuple[str, str]]]:
-    parser = _Flattener()
+def flatten_moddb(markup: str, source: Path, gallery: dict | None = None) -> tuple[str, list[tuple[str, str]]]:
+    parser = _Flattener(gallery)
     parser.feed(markup)
     parser.close()
     if parser.stack:
         parser.errors.append(f"unclosed <{'>, <'.join(parser.stack)}>")
     flat = "".join(parser.out)
     block = "|".join(sorted(BLOCK_TAGS))
-    flat = re.sub(rf"\s*(</?(?:{block})\b[^>]*>)\s*", r"\1", flat).strip()
+    flat = re.sub(rf"\s*(</?(?:{block})\b[^>]*>|\x00\d+\x00)\s*", r"\1", flat).strip()
     if re.search(r"<p>\s*(?:<br>)?\s*</p>", flat):
         parser.errors.append("empty paragraph")
     visible_source = _Text.of(re.sub(r"<!--.*?-->", "", markup, flags=re.S))
-    visible_out = _Text.of(flat)
+    visible_out = _Text.of(re.sub(r"\x00\d+\x00", "", flat))
+    # gallery embeds go in only after the text checks, which they would fail
+    flat = re.sub(r"\x00(\d+)\x00", lambda m: parser.embeds[int(m.group(1))], flat)
     if visible_source != visible_out:
         parser.errors.append("flattening changed the visible text")
     for match in re.finditer(r"#[A-Za-z]", visible_out):
@@ -288,6 +326,61 @@ def check_bbcode(text: str, source: Path) -> None:
         raise BuildError(f"{rel(source)}: unclosed [{'], ['.join(stack)}]")
     if EMOJI_RE.search(text):
         raise BuildError(f"{rel(source)}: emoji may not display on Steam's forums")
+
+
+# Class names ModDB refuses in a profile style (the save is dropped without a
+# message), plus its other advertising containers, which a style must never
+# target either. Learned on openQ4's page, 2026-11-27.
+MODDB_AD_CLASSES = ("headermediabox", "footermediabox", "nextmediabox", "supporter", "adsbygoogle")
+
+# Images a style may inline with url(inline:path), and their MIME types.
+INLINE_TYPES = {".svg": "image/svg+xml", ".png": "image/png"}
+INLINE_RE = re.compile(r"url\(inline:([^)\s]+)\)")
+
+
+def inline_asset(match: re.Match, source: Path, problems: list[str]) -> str:
+    """One url(inline:path) as a base64 data: URL, or a problem."""
+    target = (source.parent / match.group(1)).resolve()
+    repo = PROMO.parent.resolve()
+    if repo not in target.parents:
+        problems.append(f"url(inline:{match.group(1)}) points outside the repository")
+        return match.group(0)
+    if target.suffix not in INLINE_TYPES or not target.is_file():
+        problems.append(f"url(inline:{match.group(1)}) is not an existing {' or '.join(INLINE_TYPES)} file")
+        return match.group(0)
+    data = target.read_bytes()
+    if target.suffix == ".svg":
+        svg = re.sub(r"<!--.*?-->", "", data.decode("utf-8"), flags=re.S)
+        svg = re.sub(r"\s+", " ", re.sub(r">\s+<", "><", svg)).strip()
+        data = svg.encode("utf-8")
+    return f"url(data:{INLINE_TYPES[target.suffix]};base64,{base64.b64encode(data).decode('ascii')})"
+
+
+def moddb_css(text: str, source: Path) -> str:
+    """Strip a profile style to what ModDB stores, refusing what it rejects."""
+    problems = []
+    for word in MODDB_AD_CLASSES:
+        if word in text:
+            problems.append(f"names {word!r} (ModDB silently drops the save, even for a comment)")
+    css = re.sub(r"/\*.*?\*/", "", text, flags=re.S)
+    css = INLINE_RE.sub(lambda m: inline_asset(m, source, problems), css)
+    css = "\n".join(line.rstrip() for line in css.splitlines() if line.strip()) + "\n"
+    for ch, label in (("<", "less-than"), (">", "greater-than")):
+        if ch in css:
+            problems.append(f"a {label} character (ModDB rejects the whole field)")
+    for ch in sorted(set(re.findall(r"[^\x00-\x7f]", css))):
+        problems.append(f"the non-ASCII character {ch!r} (ModDB rejects it, and CSS escapes too)")
+    if "\\" in css:
+        problems.append("a backslash (ModDB rejects it, so no CSS escapes)")
+    if "@import" in css:
+        problems.append("an @import rule (ModDB rejects it)")
+    if css.count("{") != css.count("}"):
+        problems.append(f"{css.count('{')} opening braces against {css.count('}')} closing")
+    for match in re.finditer(r"url\((?![\"']?(?:https://|data:))", css):
+        problems.append(f"a url() that is neither https nor data: {css[match.start():match.start() + 50]!r}")
+    if problems:
+        raise BuildError(f"{rel(source)}: " + "; ".join(problems))
+    return css
 
 
 def split_reddit(text: str, source: Path) -> tuple[str, str]:
@@ -383,6 +476,8 @@ def kind_of(source: Path) -> str:
     name = source.name
     if name.endswith(".src.html"):
         return "html"
+    if name.endswith(".css"):
+        return "css"
     if name.endswith(".bbcode"):
         return "bbcode"
     if name.endswith(".txt"):
@@ -390,17 +485,17 @@ def kind_of(source: Path) -> str:
     return "md"
 
 
-def build_source(source: Path, data: dict, todos: list[str]) -> dict[Path, str]:
+def build_source(source: Path, data: dict, todos: list[str], gallery: dict | None = None) -> dict[Path, str]:
     out_dir = source.parent.parent / "out"
     text = fill(source.read_text(encoding="utf-8"), data, kind_of(source), source, todos)
     name = source.name
     outputs: dict[Path, str] = {}
     if name.endswith(".src.html"):
         stem = name[: -len(".src.html")]
-        flat, images = flatten_moddb(text, source)
+        flat, images = flatten_moddb(text, source, gallery)
         outputs[out_dir / f"{stem}.html"] = flat + "\n"
         if images:
-            lines = [f"Gallery images to embed in {stem}.html, after the named heading:", ""]
+            lines = [f"Images not yet in the ModDB gallery (moddb/gallery.json); upload them, add them to gallery.json and rebuild, or embed them in {stem}.html by hand after the named heading:", ""]
             lines += [f"- after \"{heading}\": {spec}" for heading, spec in images]
             outputs[out_dir / f"{stem}.images.txt"] = "\n".join(lines) + "\n"
     elif name.endswith(".thread.txt"):
@@ -413,6 +508,8 @@ def build_source(source: Path, data: dict, todos: list[str]) -> dict[Path, str]:
     elif name.endswith(".bbcode"):
         check_bbcode(text, source)
         outputs[out_dir / name] = text
+    elif name.endswith(".css"):
+        outputs[out_dir / name] = moddb_css(text, source)
     elif name.endswith(".discord.md"):
         check_discord(text, source)
         outputs[out_dir / name] = text
@@ -432,6 +529,7 @@ def main() -> int:
     args = parser.parse_args()
 
     data = json.loads(RELEASE_JSON.read_text(encoding="utf-8"))
+    gallery = json.loads(GALLERY_JSON.read_text(encoding="utf-8")) if GALLERY_JSON.exists() else None
     todos: list[str] = []
     errors: list[str] = []
     planned: dict[Path, str] = {}
@@ -439,9 +537,11 @@ def main() -> int:
         src_dir = PROMO / channel / "src"
         if not src_dir.is_dir():
             continue
-        for source in sorted(p for p in src_dir.iterdir() if p.is_file()):
+        # Images are assets a style inlines (url(inline:...)), not outputs.
+        sources = (p for p in src_dir.iterdir() if p.is_file() and p.suffix not in INLINE_TYPES)
+        for source in sorted(sources):
             try:
-                planned.update(build_source(source, data, todos))
+                planned.update(build_source(source, data, todos, gallery if channel == "moddb" else None))
             except BuildError as err:
                 errors.append(str(err))
 

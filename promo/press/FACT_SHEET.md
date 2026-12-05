@@ -4,7 +4,7 @@
 | --- | --- |
 | **Name** | FnQL (Fappin' Quake Live) |
 | **What** | Open-source replacement engine for the retail Steam release of Quake Live |
-| **Latest release** | 0.1.0.158, 16 November 2026 (current facts, files and checksums: `out/release-facts.md`) |
+| **Latest release** | 0.1.0.166, 5 December 2026 (current facts, files and checksums: `out/release-facts.md`) |
 | **Platforms (official packages)** | Windows x86 client; Linux i686 dedicated server |
 | **Also builds from source** | Windows and Linux x86_64; Linux dedicated server on aarch64, armv7l, ppc64le, ppc64 (packages withheld or not yet published) |
 | **Price** | Free |
@@ -15,7 +15,7 @@
 | **Companion project** | FnQL-game: open-source game, client-game and UI modules for Quake Live |
 | **Source** | https://github.com/themuffinator/FnQL |
 | **Downloads** | https://github.com/themuffinator/FnQL/releases/latest |
-| **Release history** | First public build 0.1.0.17 on 19 July 2026; recent: 0.1.0.117 (3 Nov), 0.1.0.134 (11 Nov), 0.1.0.158 (16 Nov). Full list: https://github.com/themuffinator/FnQL/releases |
+| **Release history** | First public build 0.1.0.17 on 19 July 2026; recent: 0.1.0.134 (11 Nov), 0.1.0.158 (16 Nov), 0.1.0.166 (5 Dec). Full list: https://github.com/themuffinator/FnQL/releases |
 | **Developer** | themuffinator |
 | **Contact** | `TODO: press contact address` |
 

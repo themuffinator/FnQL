@@ -2,7 +2,7 @@
 [image images/keyart/fnql-keyart-1920x1080.jpg]
 [alt The FnQL logo over a Quake Live arena rendered by FnQL.]
 
-FnQL 0.1.0.158 is out. It's an open-source engine for the Quake Live you already own on Steam: same servers, same demos, same Workshop maps, on a modern engine.
+FnQL 0.1.0.166 is out. It's an open-source engine for the Quake Live you already own on Steam: same servers, same demos, same Workshop maps, on a modern engine.
 https://github.com/themuffinator/FnQL/releases/latest
 #QuakeLive #Quake #OpenSource
 
@@ -23,7 +23,7 @@ On top: GLx and Vulkan renderers, HDR and bloom, shadow-mapped lights, sun shado
 [alt Players trade rockets and a railgun beam in the open courtyard of Thunderstruck.]
 
 The game modules are open too: FnQL-game is rewritten from observed retail behaviour and runs by default. One cvar per module brings back retail's.
-What's new: https://github.com/themuffinator/FnQL/releases/tag/0.1.0.158-20261116-28e575d7
+What's new: https://github.com/themuffinator/FnQL/releases/tag/0.1.0.166-20261205-3a26655d
 
 ===== 5/5 · 236 chars
 

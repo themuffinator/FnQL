@@ -1,1 +1,1 @@
-What FnQL's dedicated server gives Quake Live operators in 0.1.0.158: FnQL-game or retail game modules, hardening against hostile content and rcon crashes, a JSON stats journal, and plain notes on Steam and platforms.
+What FnQL's dedicated server gives Quake Live operators in 0.1.0.166: FnQL-game or retail game modules, hardening against hostile content and rcon crashes, a JSON stats journal, and plain notes on Steam and platforms.

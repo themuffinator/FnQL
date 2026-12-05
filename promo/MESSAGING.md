@@ -5,7 +5,7 @@ release changes the facts, update this file first, then the copy.
 
 Release-specific facts (version, files, checksums, what's new) live in
 [`release.json`](release.json) and reach every post through placeholders;
-the kit is pinned to **0.1.0.158** until the launch release is cut. Decisions
+the kit is pinned to **0.1.0.166**, the launch release, cut 2026-12-05. Decisions
 about the launch release and its known limitations are in
 [`RELEASE.md`](RELEASE.md). Reviewed 2026-12-05.
 
@@ -61,11 +61,12 @@ Launch copy introduces FnQL to people who have never heard of it: what it is,
 that it is still Quake Live, what it adds, how to install it, and the
 straight answers (platforms, the closed Steam provider, what's unfinished).
 What's new in the release is a short section, filled from
-`release.json` → `whats_new` by `{{whats_new}}`. When the kit is re-pinned to
-the launch release, write its `whats_new` and `headlines` from the
-changelog's Highlights; main already holds `com_maxfps 250x` working as in
-retail and incoming Steam voice at retail loudness, both strong hooks for QL
-players, but neither may appear in copy until a release ships them.
+`release.json` → `whats_new` by `{{whats_new}}`. 0.1.0.166 ships
+`com_maxfps 250x` working as in retail and incoming Steam voice at retail
+loudness, both strong hooks for QL players. When the kit is re-pinned to a
+newer release, write its `whats_new` and `headlines` from the changelog's
+Highlights, and keep anything that is in main but not in a release out of
+the copy.
 
 ## Proof points (safe to quote)
 
@@ -83,7 +84,7 @@ players, but neither may appear in copy until a release ships them.
 | Screenshots: PNG/TGA/JPEG/BMP, cubemaps, arbitrary-size levelshots, FFmpeg video piping | `docs/SCREENSHOTS.md`, `README.md` |
 | Windowless capture mode (`com_headless 2`) renders real frames | `README.md` Getting Started |
 | FnQL-game parity gates: lockstep harness requires zero divergence from retail qagame | FnQL-game `README.md` |
-| Official packages: Windows x86 client, Linux i686 dedicated server | release 0.1.0.158 assets |
+| Official packages: Windows x86 client, Linux i686 dedicated server | release 0.1.0.166 assets |
 | Retail-client joins validated against Windows hosts with the Steam provider | `docs/fnql/STEAM_PROVIDER.md`, FnQL-game interop gates |
 | Linux server: no Steam logon, tickets, listing or unattended Workshop yet | `docs/fnql/DEDICATED_SERVER_REPLACEMENT.md` ("Where FnQL stands") |
 | A dedicated server needs `sv_serverType 1` or `2`, as retail does | `docs/fnql/SERVER_CVAR_COMPATIBILITY.md` |

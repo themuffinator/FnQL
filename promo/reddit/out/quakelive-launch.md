@@ -20,15 +20,15 @@ The rule the whole project follows: **retail compatibility comes first.**
 
 **Open game modules.** FnQL runs the open-source [FnQL-game](https://github.com/themuffinator/FnQL-game) modules by default: servers host its game module and players get its cgame and UI. They are rewritten from observed retail behaviour, and a lockstep harness runs them beside retail's server module and requires zero divergence before a milestone closes. On retail servers FnQL loads the retail cgame and UI, and one cvar per slot (`vm_gameProvider retail`, plus the cgame and UI equivalents) brings back retail's modules anywhere.
 
-**New in 0.1.0.158:**
+**New in 0.1.0.166:**
 
-- FnQL-game is on by default: servers host its open-source game module and players get its cgame and UI. FnQL players still join retail servers, and retail clients still join FnQL servers hosted on Windows. `vm_gameProvider retail` (and the cgame and UI equivalents) switches a slot back.
-- A tougher dedicated server: hostile downloaded maps, models, images, videos and sounds are refused instead of corrupting memory, and rcon crashes, ghost players and Steam-less ban collisions are fixed.
-- `sv_statsJournal` writes every match-stats publication to a JSON-lines file, no libzmq needed.
-- The dedicated server builds from source for Linux aarch64, armv7l, ppc64le and ppc64 and moves players exactly as a retail x86 server does.
-- No more Windows keyboard-hook stutter, correct 5.1 and 6.1 WAV channel order, and Steam working from install folders with non-ASCII names.
+- `com_maxfps 250x` works as it does in retail Quake Live: the value is kept and lifts the 250 FPS cap instead of being reset to 125, and other bounded game cvars accept trailing text the way retail does.
+- Incoming Steam voice chat plays at retail loudness, about 6 dB above the loudest game sound and independent of `s_volume`. `s_voiceVolume` above 1 raises it further, and `s_volume 0` still silences it.
+- `fnql.exe` shows FnQL's own fn emblem as its icon instead of the Quake Live symbol.
+- The README and the HTML readme in every package are rewritten for players. The Linux server quick start now sets `sv_serverType 2` and says that the Linux server has no Steam integration yet.
+- Releases ship only fully supported targets: the x86_64 packages briefly attached to 0.1.0.158 are withdrawn until Steam, the WebUI and retail modules work there. x86_64 still builds from source.
 
-**Download:** https://github.com/themuffinator/FnQL/releases/latest (the Windows x86 client, plus a Linux i686 dedicated server that has no Steam integration yet). Install is "extract into your Quake Live folder, leave Steam running, run `fnql.exe`". Full notes for this release: https://github.com/themuffinator/FnQL/releases/tag/0.1.0.158-20261116-28e575d7
+**Download:** https://github.com/themuffinator/FnQL/releases/latest (the Windows x86 client, plus a Linux i686 dedicated server that has no Steam integration yet). Install is "extract into your Quake Live folder, leave Steam running, run `fnql.exe`". Full notes for this release: https://github.com/themuffinator/FnQL/releases/tag/0.1.0.166-20261205-3a26655d
 
 **What's in the box, honestly:** the engine is GPL-2.0. The Windows package also carries a small compiled Steam bridge, `fnql_steam.dll`, which is closed source and talks to the `steam_api.dll` from your own install. No package contains Valve's files or any Quake Live content, so you need your own Steam copy.
 

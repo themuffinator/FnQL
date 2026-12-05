@@ -1,29 +1,36 @@
 # ModDB launch news
 
-The launch post that introduces FnQL on ModDB. Submit it as a draft once the
-page is approved (Articles → Add article). News is moderated too. Publish it
-on **Thursday 17 December** with the other launch posts (`PLAN.md`, Phase 1).
+The launch post that introduces FnQL on ModDB (Articles → Add article).
+News is moderated too. The plan had it on Thursday 17 December with the
+other launch posts; on 2026-12-05 the maintainer had it posted with the
+launch release instead, to back that release's file pages.
 
 | Field | Value |
 | --- | --- |
 | Title | `out/news-launch-title.txt` |
 | Summary (teaser) | `out/news-launch-summary.txt` |
 | Type | News |
-| Category | Releases |
+| Tags | `Release, Open Source, Engine` (News has no category: ModDB's article subtypes apply to tutorials only) |
 | Platforms | Windows, Linux |
 | Preview image | `images/previews/fnql-release-preview-1280x960.jpg` |
-| Body | `out/news-launch.html`, pasted with the editor in source (HTML) mode |
+| Body | `out/news-launch.html`, pasted through the editor's Source code dialog |
+
+Posted 2026-12-05 at
+https://www.moddb.com/mods/fnql/news/fnql-an-open-source-engine-for-the-quake-live-you-already-own,
+and public the same day. Later that day the body gained links to both
+ModDB file pages beside the GitHub ones, as ModDB asks for "links to
+relevant downloads". They come from `release.moddb.*` in `release.json`.
+To change the live post, open its Edit page, replace the body with
+`out/news-launch.html` and save; the other fields keep their values.
 
 ## Images
 
 ModDB features a post on its front page only if it has images or video and
-relevant links. The body has the links already. Add the images listed in
-`out/news-launch.images.txt`, each after the heading it names:
-
-1. Upload them to the gallery first (they are all in `MEDIA.md`).
-2. In the article editor, put the cursor at the start of the paragraph
-   that follows the heading, insert the image from the gallery, and give it
-   the caption from the list.
+relevant links. The body carries both: the key art, the HDR comparison and
+the highlighting modes are embedded from the gallery with their captions
+(the build writes ModDB's embed for every image listed in `gallery.json`).
+If `out/news-launch.images.txt` appears, an image is missing from the
+gallery: upload it, add it to `gallery.json` and rebuild.
 
 The preview image carries the version number. Redraw it after a re-pin with
 `python tools/compose_promo.py previews` (from `promo/`).

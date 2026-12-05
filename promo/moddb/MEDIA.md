@@ -6,6 +6,12 @@ optional description. Every image that the news post or a feature article
 embeds is in this list, because ModDB's article editor inserts images from
 the gallery.
 
+Images 1–22 went up on 2026-12-05 through the summary page's dropzone (see
+`PAGE.md`, "Media"), titled, captioned and tagged "FnQL, QuakeLive" plus
+"Diagram" or "Screenshot". Each has the URL slug `fnql-<title>`, for example
+https://www.moddb.com/mods/fnql/images/fnql-hidden-fortress-vulkan. The key
+art (23) goes up last, so it leads the gallery.
+
 | Order | File (`../images/`) | Title | Description | Embedded in |
 | --- | --- | --- | --- | --- |
 | 1 | `diagrams/fnql-lockstep.png` | The lockstep rig | One server, one script, two game modules: how FnQL-game is compared with retail frame by frame. | Frame by frame |
@@ -47,7 +53,8 @@ Add this line to the gallery or page description once:
   the file pages and the articles (`NEWS.md`, `FILES.md`, `FEATURES.md`).
   Set them in each post's preview field, not in the gallery.
 - `images/cards/` are for the social spotlights (`social/POSTS.md`).
-- `images/banners/fnql-moddb-header-950x150.jpg` is the page header
+- `images/banners/fnql-moddb-header-950x150.jpg` is the page header and
+  `images/banners/fnql-moddb-logo-1280x960.jpg` the profile logo
   (`PAGE.md`).
 
 ## Later

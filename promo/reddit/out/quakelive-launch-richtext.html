@@ -40,15 +40,15 @@ blockquote { border-left: 3px solid #ccc; margin-left: 0; padding-left: 12px; co
 <li><strong>Capture:</strong> PNG, TGA, JPEG and BMP screenshots at any size, cubemaps and FFmpeg video piping.</li>
 </ul>
 <p><strong>Open game modules.</strong> FnQL runs the open-source <a href="https://github.com/themuffinator/FnQL-game">FnQL-game</a> modules by default: servers host its game module and players get its cgame and UI. They are rewritten from observed retail behaviour, and a lockstep harness runs them beside retail's server module and requires zero divergence before a milestone closes. On retail servers FnQL loads the retail cgame and UI, and one cvar per slot (<code>vm_gameProvider retail</code>, plus the cgame and UI equivalents) brings back retail's modules anywhere.</p>
-<p><strong>New in 0.1.0.158:</strong></p>
+<p><strong>New in 0.1.0.166:</strong></p>
 <ul>
-<li>FnQL-game is on by default: servers host its open-source game module and players get its cgame and UI. FnQL players still join retail servers, and retail clients still join FnQL servers hosted on Windows. <code>vm_gameProvider retail</code> (and the cgame and UI equivalents) switches a slot back.</li>
-<li>A tougher dedicated server: hostile downloaded maps, models, images, videos and sounds are refused instead of corrupting memory, and rcon crashes, ghost players and Steam-less ban collisions are fixed.</li>
-<li><code>sv_statsJournal</code> writes every match-stats publication to a JSON-lines file, no libzmq needed.</li>
-<li>The dedicated server builds from source for Linux aarch64, armv7l, ppc64le and ppc64 and moves players exactly as a retail x86 server does.</li>
-<li>No more Windows keyboard-hook stutter, correct 5.1 and 6.1 WAV channel order, and Steam working from install folders with non-ASCII names.</li>
+<li><code>com_maxfps 250x</code> works as it does in retail Quake Live: the value is kept and lifts the 250 FPS cap instead of being reset to 125, and other bounded game cvars accept trailing text the way retail does.</li>
+<li>Incoming Steam voice chat plays at retail loudness, about 6 dB above the loudest game sound and independent of <code>s_volume</code>. <code>s_voiceVolume</code> above 1 raises it further, and <code>s_volume 0</code> still silences it.</li>
+<li><code>fnql.exe</code> shows FnQL's own fn emblem as its icon instead of the Quake Live symbol.</li>
+<li>The README and the HTML readme in every package are rewritten for players. The Linux server quick start now sets <code>sv_serverType 2</code> and says that the Linux server has no Steam integration yet.</li>
+<li>Releases ship only fully supported targets: the x86_64 packages briefly attached to 0.1.0.158 are withdrawn until Steam, the WebUI and retail modules work there. x86_64 still builds from source.</li>
 </ul>
-<p><strong>Download:</strong> https://github.com/themuffinator/FnQL/releases/latest (the Windows x86 client, plus a Linux i686 dedicated server that has no Steam integration yet). Install is "extract into your Quake Live folder, leave Steam running, run <code>fnql.exe</code>". Full notes for this release: https://github.com/themuffinator/FnQL/releases/tag/0.1.0.158-20261116-28e575d7</p>
+<p><strong>Download:</strong> https://github.com/themuffinator/FnQL/releases/latest (the Windows x86 client, plus a Linux i686 dedicated server that has no Steam integration yet). Install is "extract into your Quake Live folder, leave Steam running, run <code>fnql.exe</code>". Full notes for this release: https://github.com/themuffinator/FnQL/releases/tag/0.1.0.166-20261205-3a26655d</p>
 <p><strong>What's in the box, honestly:</strong> the engine is GPL-2.0. The Windows package also carries a small compiled Steam bridge, <code>fnql_steam.dll</code>, which is closed source and talks to the <code>steam_api.dll</code> from your own install. No package contains Valve's files or any Quake Live content, so you need your own Steam copy.</p>
 <p><strong>Source:</strong> https://github.com/themuffinator/FnQL</p>
 <p>FnQL stands on id Software's GPL Quake III source, ioquake3, Quake3e and FnQ3, so a lot of the credit goes to those projects.</p>

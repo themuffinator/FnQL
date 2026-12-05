@@ -23,7 +23,7 @@ date (2026-11-19) passed without a launch.
 | 0.1.0.158 package downloads | 8 (day 1) | 107 |
 | 0.1.0.134 package downloads (lifetime) | 27 | 27 |
 | 0.1.0.117 package downloads (lifetime) | 31 | 31 |
-| ModDB / Reddit / Steam presence | none | none |
+| ModDB / Reddit / Steam presence | none | ModDB page live; no Reddit or Steam posts |
 
 0.1.0.158 reached 107 downloads with no promotion at all, which is the
 number the campaign has to beat. Re-measure with:
@@ -77,10 +77,10 @@ players and quiet for press, so press outreach waits for January.
 
 ### Phase 0: Prep (Mon 7 – Wed 16 Dec)
 
-- [ ] **Cut the launch release from main** (see `RELEASE.md`), then
+- [x] **Cut the launch release from main** (see `RELEASE.md`), then
       `python promo/tools/pin_release.py`, write the new `whats_new` and
       `headlines` in `release.json`, and run `build_copy.py` and
-      `compose_promo.py previews cards`.
+      `compose_promo.py previews cards`. Done 2026-12-05: 0.1.0.166.
 - [ ] Create a permanent Discord invite and put it in `release.json` →
       `links.discord`; add a press contact to `links.contact`. The build
       lists every post still waiting for them.
@@ -90,9 +90,13 @@ players and quiet for press, so press outreach waits for January.
       preview; check the topics (`quake-live`, `quakelive`, `quake3e`,
       `idtech3`, `sourceport` are set; consider adding `vulkan`, `opengl`,
       `game-engine`).
-- [ ] **By Mon 14 Dec:** create the ModDB page from `moddb/PAGE.md`; upload
+- [x] **By Mon 14 Dec:** create the ModDB page from `moddb/PAGE.md`; upload
       the gallery from `moddb/MEDIA.md`; mirror the two packages with the
       file pages from `moddb/FILES.md`; queue the launch news as a draft.
+      Done 2026-12-05 at https://www.moddb.com/mods/fnql: page, 23 gallery
+      images, and (at the maintainer's request) the launch release's file
+      pages and news posted the day the release was cut. The page, file
+      pages and news were all public the same day.
 - [ ] Read the posting rules of r/QuakeLive, r/quake and the Steam QL hub;
       message moderators first where the rules ask for it.
 - [ ] Host one Windows FnQL server (`fnql.exe +set sv_serverType 2 +set
@@ -102,9 +106,10 @@ players and quiet for press, so press outreach waits for January.
 
 ### Phase 1: Launch (Thu 17 – Sun 20 Dec)
 
-- [ ] **Thu 17:** publish the ModDB news post; post
-      `reddit/out/quakelive-launch`; post the Steam discussion; send the
-      Discord announcement; post the launch threads. Prepend the "New to
+- [ ] **Thu 17:** post `reddit/out/quakelive-launch`; post the Steam
+      discussion; send the Discord announcement; post the launch threads.
+      The ModDB news is already up (posted with 0.1.0.166 on 2026-12-05):
+      link it in a reply. Prepend the "New to
       FnQL?" block to the GitHub release. Reply to every comment for the
       first two hours.
 - [ ] **Fri 18:** publish the Steam Guide; publish the ModDB feature

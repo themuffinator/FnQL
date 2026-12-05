@@ -14,7 +14,10 @@ hero fnql-act-hiddenfortress-a, alt fnql-glx-overkill-a,
 thumb fnql-hl-thunderstruck-c. The 2026-12-05 redraw, which added the
 Quake Live mesh plate (see mesh()), used their committed copies:
 images/screenshots/fnql-hiddenfortress-rail.jpg, fnql-overkill-glx.jpg and
-fnql-highlight.jpg. The ModDB header is drawn by compose_promo.py.
+fnql-highlight.jpg. That thumb shows Thunderstruck's QUAKE LIVE billboard, so
+the thumbnail was redrawn the same day from fnql-hiddenfortress-rail.jpg, the
+only logo-free shot with players in it (LOGO_FREE in compose_promo.py). The
+ModDB header is drawn by compose_promo.py.
 """
 import os
 import sys

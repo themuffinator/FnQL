@@ -1,3 +1,0 @@
-Gallery images to embed in feature-host-it.html, after the named heading:
-
-- after "Start a Linux server": images/screenshots/fnql-thunderstruck-action.jpg | A match on Thunderstruck, rendered by FnQL.

@@ -17,56 +17,61 @@
     "server_doc": "https://github.com/themuffinator/FnQL/blob/main/docs/fnql/DEDICATED_SERVER_REPLACEMENT.md",
     "modules_doc": "https://github.com/themuffinator/FnQL/blob/main/docs/fnql/GAME_MODULES.md",
     "steam_store": "https://store.steampowered.com/app/282440/Quake_Live/",
+    "moddb": "https://www.moddb.com/mods/fnql",
     "discord": "TODO: permanent Discord invite",
     "contact": "TODO: press contact address"
   },
   "whats_new": [
-    "FnQL-game is on by default: servers host its open-source game module and players get its cgame and UI. FnQL players still join retail servers, and retail clients still join FnQL servers hosted on Windows. `vm_gameProvider retail` (and the cgame and UI equivalents) switches a slot back.",
-    "A tougher dedicated server: hostile downloaded maps, models, images, videos and sounds are refused instead of corrupting memory, and rcon crashes, ghost players and Steam-less ban collisions are fixed.",
-    "`sv_statsJournal` writes every match-stats publication to a JSON-lines file, no libzmq needed.",
-    "The dedicated server builds from source for Linux aarch64, armv7l, ppc64le and ppc64 and moves players exactly as a retail x86 server does.",
-    "No more Windows keyboard-hook stutter, correct 5.1 and 6.1 WAV channel order, and Steam working from install folders with non-ASCII names."
+    "`com_maxfps 250x` works as it does in retail Quake Live: the value is kept and lifts the 250 FPS cap instead of being reset to 125, and other bounded game cvars accept trailing text the way retail does.",
+    "Incoming Steam voice chat plays at retail loudness, about 6 dB above the loudest game sound and independent of `s_volume`. `s_voiceVolume` above 1 raises it further, and `s_volume 0` still silences it.",
+    "`fnql.exe` shows FnQL's own fn emblem as its icon instead of the Quake Live symbol.",
+    "The README and the HTML readme in every package are rewritten for players. The Linux server quick start now sets `sv_serverType 2` and says that the Linux server has no Steam integration yet.",
+    "Releases ship only fully supported targets: the x86_64 packages briefly attached to 0.1.0.158 are withdrawn until Steam, the WebUI and retail modules work there. x86_64 still builds from source."
   ],
   "headlines": [
-    "Open FnQL-game modules on by default",
-    "A tougher dedicated server",
-    "Match stats as JSON lines, no libzmq",
-    "Server builds for ARM and POWER Linux",
-    "No keyboard-hook stutter on Windows"
+    "com_maxfps 250x works as in retail",
+    "Steam voice at retail loudness",
+    "FnQL's own fn emblem icon",
+    "Readmes rewritten for players",
+    "Only fully supported packages ship"
   ],
   "release": {
-    "version": "0.1.0.158",
-    "tag": "0.1.0.158-20261116-28e575d7",
-    "date": "2026-11-16",
-    "date_long": "16 November 2026",
-    "commit": "28e575d7",
+    "version": "0.1.0.166",
+    "tag": "0.1.0.166-20261205-3a26655d",
+    "date": "2026-12-05",
+    "date_long": "5 December 2026",
+    "commit": "3a26655d",
     "fnql_game_commit": "7a6af1d1",
-    "notes_url": "https://github.com/themuffinator/FnQL/releases/tag/0.1.0.158-20261116-28e575d7",
+    "notes_url": "https://github.com/themuffinator/FnQL/releases/tag/0.1.0.166-20261205-3a26655d",
     "packages": {
       "linux": {
         "label": "Linux i686 dedicated server",
-        "file": "fnql-0.1.0.158-20261116-28e575d7-linux-x86.tar.gz",
-        "size_bytes": 6482827,
+        "file": "fnql-0.1.0.166-20261205-3a26655d-linux-x86.tar.gz",
+        "size_bytes": 6489212,
         "size_mb": "6.5",
-        "sha256": "defb752635f3ffb07249038e14ff3ac7002795a11ee9900e0034324f14b056d4",
-        "url": "https://github.com/themuffinator/FnQL/releases/download/0.1.0.158-20261116-28e575d7/fnql-0.1.0.158-20261116-28e575d7-linux-x86.tar.gz"
+        "sha256": "7d8a54dbed139dff321fba48fafb9c6f88042baabc508af9f1f7874fe9031db3",
+        "url": "https://github.com/themuffinator/FnQL/releases/download/0.1.0.166-20261205-3a26655d/fnql-0.1.0.166-20261205-3a26655d-linux-x86.tar.gz"
       },
       "windows_mingw": {
         "label": "Windows x86 client (MinGW build)",
-        "file": "fnql-0.1.0.158-20261116-28e575d7-windows-mingw-x86.zip",
-        "size_bytes": 12236671,
-        "size_mb": "12.2",
-        "sha256": "a015f3c8f236637c2d4ab1c231595d29e3a67b270d64987e06e085ba8dd61ea3",
-        "url": "https://github.com/themuffinator/FnQL/releases/download/0.1.0.158-20261116-28e575d7/fnql-0.1.0.158-20261116-28e575d7-windows-mingw-x86.zip"
+        "file": "fnql-0.1.0.166-20261205-3a26655d-windows-mingw-x86.zip",
+        "size_bytes": 12309157,
+        "size_mb": "12.3",
+        "sha256": "aa3f521bd06c70a03bacdacb99847bdcc793b5d77be9e3e30c7742b742fdba3b",
+        "url": "https://github.com/themuffinator/FnQL/releases/download/0.1.0.166-20261205-3a26655d/fnql-0.1.0.166-20261205-3a26655d-windows-mingw-x86.zip"
       },
       "windows": {
         "label": "Windows x86 client (MSVC build)",
-        "file": "fnql-0.1.0.158-20261116-28e575d7-windows-msvc-x86.zip",
-        "size_bytes": 8441067,
-        "size_mb": "8.4",
-        "sha256": "08bab862e7614b41cd3f0b0e98ab9b4c08325892abe48077b8b6ac3e2cc153a9",
-        "url": "https://github.com/themuffinator/FnQL/releases/download/0.1.0.158-20261116-28e575d7/fnql-0.1.0.158-20261116-28e575d7-windows-msvc-x86.zip"
+        "file": "fnql-0.1.0.166-20261205-3a26655d-windows-msvc-x86.zip",
+        "size_bytes": 8520617,
+        "size_mb": "8.5",
+        "sha256": "6f475762e9a0128e9da1c4b56a7af9477df3112632a96a18341b7e50fa0cd144",
+        "url": "https://github.com/themuffinator/FnQL/releases/download/0.1.0.166-20261205-3a26655d/fnql-0.1.0.166-20261205-3a26655d-windows-msvc-x86.zip"
       }
+    },
+    "moddb": {
+      "windows": "https://www.moddb.com/mods/fnql/downloads/fnql-010166-for-windows",
+      "linux": "https://www.moddb.com/mods/fnql/downloads/fnql-010166-dedicated-server-for-linux"
     }
   }
 }

@@ -1,0 +1,30 @@
+{
+  "_about": "Where each kit image lives in the ModDB gallery. build_copy.py turns an <!-- image: path | caption --> note in a moddb/src/*.src.html file into ModDB's gallery embed when its path is listed here; notes for unlisted images stay in name.images.txt for adding by hand. file is the name ModDB stored, which it truncates; slug is the image's URL slug. Add an entry after uploading an image.",
+  "base": "https://www.moddb.com/mods/fnql/images/",
+  "media": "https://media.moddb.com/cache/images/mods/1/75/74937/thumb_620x2000/",
+  "images": {
+    "images/diagrams/fnql-lockstep.png": {"slug": "fnql-the-lockstep-rig", "title": "The lockstep rig", "file": "01-fnql-lockstep.png"},
+    "images/diagrams/fnql-interop.png": {"slug": "fnql-both-directions", "title": "Both directions", "file": "02-fnql-interop.png"},
+    "images/diagrams/fnql-lineage.png": {"slug": "fnql-lineage", "title": "Lineage", "file": "03-fnql-lineage.png"},
+    "images/fnql-gallery-overview.jpg": {"slug": "fnql-the-gallery-at-a-glance", "title": "The gallery at a glance", "file": "04-fnql-gallery-overview.jpg"},
+    "images/screenshots/fnql-almostlost-glx.jpg": {"slug": "fnql-almost-lost-glx", "title": "Almost Lost (GLx)", "file": "05-fnql-almostlost-glx.jpg"},
+    "images/screenshots/fnql-campgrounds-glx.jpg": {"slug": "fnql-campgrounds-glx", "title": "Campgrounds (GLx)", "file": "06-fnql-campgrounds-glx.jpg"},
+    "images/screenshots/fnql-furiousheights-vk.jpg": {"slug": "fnql-furious-heights-vulkan", "title": "Furious Heights (Vulkan)", "file": "07-fnql-furiousheights-vk.jpg"},
+    "images/screenshots/fnql-elder-vk.jpg": {"slug": "fnql-elder-vulkan", "title": "Elder (Vulkan)", "file": "08-fnql-elder-vk.jpg"},
+    "images/screenshots/fnql-japanesecastles-vk.jpg": {"slug": "fnql-japanese-castles-vulkan", "title": "Japanese Castles (Vulkan)", "file": "09-fnql-japanesecastles-vk.jpg"},
+    "images/screenshots/fnql-overkill-glx.jpg": {"slug": "fnql-overkill-glx", "title": "Overkill (GLx)", "file": "10-fnql-overkill-glx.jpg"},
+    "images/screenshots/fnql-cure-vk.jpg": {"slug": "fnql-cure-vulkan", "title": "Cure (Vulkan)", "file": "11-fnql-cure-vk.jpg"},
+    "images/screenshots/fnql-cure-glx.jpg": {"slug": "fnql-cure-glx", "title": "Cure (GLx)", "file": "12-fnql-cure-glx.jpg"},
+    "images/screenshots/fnql-lostworld-vk.jpg": {"slug": "fnql-lost-world-vulkan", "title": "Lost World (Vulkan)", "file": "13-fnql-lostworld-vk.jpg"},
+    "images/screenshots/fnql-highlight.jpg": {"slug": "fnql-player-highlighting", "title": "Player highlighting", "file": "14-fnql-highlight.jpg"},
+    "images/screenshots/fnql-thunderstruck-action.jpg": {"slug": "fnql-thunderstruck-vulkan", "title": "Thunderstruck (Vulkan)", "file": "15-fnql-thunderstruck-action.jpg"},
+    "images/features/fnql-feature-hdr.jpg": {"slug": "fnql-hdr-and-bloom", "title": "HDR and bloom", "file": "16-fnql-feature-hdr.jpg"},
+    "images/features/fnql-feature-dlight-shadows.jpg": {"slug": "fnql-shadow-mapped-dynamic-lights", "title": "Shadow-mapped dynamic lights", "file": "17-fnql-feature-dlight-shadows.jpg"},
+    "images/features/fnql-feature-celshading.jpg": {"slug": "fnql-cel-shading", "title": "Cel shading", "file": "18-fnql-feature-celshading.jpg"},
+    "images/features/fnql-feature-sun-shadows-action.jpg": {"slug": "fnql-sun-shadows", "title": "Sun shadows", "file": "19-fnql-feature-sun-shadows-acti.jpg"},
+    "images/features/fnql-feature-highlight-team.jpg": {"slug": "fnql-team-highlighting", "title": "Team highlighting", "file": "20-fnql-feature-highlight-team.jpg"},
+    "images/features/fnql-feature-highlight-modes.jpg": {"slug": "fnql-player-highlighting-modes", "title": "Player highlighting modes", "file": "21-fnql-feature-highlight-modes.jpg"},
+    "images/screenshots/fnql-hiddenfortress-rail.jpg": {"slug": "fnql-hidden-fortress-vulkan", "title": "Hidden Fortress (Vulkan)", "file": "22-fnql-hiddenfortress-rail.jpg"},
+    "images/keyart/fnql-keyart-1920x1080.jpg": {"slug": "fnql-key-art", "title": "FnQL", "file": "23-fnql-keyart-1920x1080.jpg"}
+  }
+}

@@ -8,18 +8,20 @@ that sits around them. Reviewed 2026-12-05.
 
 ## Which release
 
-The kit is pinned to **0.1.0.158** (published 2026-11-16), the newest release
-on GitHub. Main has moved on since, with changes worth launching on:
+The kit is pinned to **0.1.0.166** (published 2026-12-05), cut from main for
+the launch. It ships what 0.1.0.158 lacked:
 
-| In main, not in 0.1.0.158 | Why it matters for the launch |
+| New in 0.1.0.166 | Why it matters for the launch |
 | --- | --- |
-| `com_maxfps 250x` lifts the 250 FPS cap, as in retail | The first thing many QL players type; on 0.1.0.158 it is rejected and reset to 125 |
-| Incoming Steam voice at retail loudness | A player-reported regression against retail; on 0.1.0.158 voice is much quieter |
+| `com_maxfps 250x` lifts the 250 FPS cap, as in retail | The first thing many QL players type; on 0.1.0.158 it was rejected and reset to 125 |
+| Incoming Steam voice at retail loudness | A player-reported regression against retail; on 0.1.0.158 voice was much quieter |
 | FnQL's own fn emblem icon | The packages match the promo art instead of showing the Quake Live symbol |
 | README and HTML readme rewritten for players | Launch visitors land on a page written for them |
 | README states the Linux server's Steam gap and sets `sv_serverType 2` in the server quick start | Server operators learn both before they host, not after |
 
-**Recommendation: cut a release from main before launch day**, then re-pin:
+Its two main packages are mirrored on ModDB, and the launch news went up
+with them (`moddb/FILES.md`, `moddb/NEWS.md`). If main gains changes worth
+launching on before launch day, cut another release and re-pin:
 
 ```bash
 python promo/tools/pin_release.py           # the new latest release
@@ -27,13 +29,15 @@ python promo/tools/build_copy.py            # refresh every paste-ready file
 python promo/tools/compose_promo.py         # redraw the version plates
 ```
 
-Then replace the `whats_new` list in `release.json` with the new release's
-highlights (the changelog's Highlights section is already written for it:
-[`docs/fnql/CHANGELOG.md`](../docs/fnql/CHANGELOG.md)) and rebuild. The
-press kit's "Latest release" row in [`presskit.html`](presskit.html) is
-hand-written: update it too. If the
-launch has to go out on 0.1.0.158, the kit works as it is; leave 250x and the
-voice fix out of every post until they ship.
+Then replace `whats_new` and `headlines` in `release.json` with the new
+release's highlights (from the changelog's Highlights section:
+[`docs/fnql/CHANGELOG.md`](../docs/fnql/CHANGELOG.md)), rebuild, and give
+it ModDB file pages and a news post. Pinning a new tag resets
+`release.moddb.*` to TODO; once the file pages are up, put their URLs there
+and rebuild before posting the news. The press kit's "Latest release" row in
+[`presskit.html`](presskit.html) and the release rows in
+[`press/FACT_SHEET.md`](press/FACT_SHEET.md) are hand-written: update them
+too. Nothing that is in main but not in a release goes into the copy.
 
 ## What the release is, for someone new
 
@@ -53,7 +57,7 @@ The current files, sizes and SHA-256 checksums are in
 
 ## Known limitations to state, not bury
 
-Each of these is true of 0.1.0.158 and is in the copy wherever it matters.
+Each of these is true of 0.1.0.166 and is in the copy wherever it matters.
 
 - **Client platforms.** Windows x86 only. Retail's client and WebUI modules
   are Win32-only, so there is no Linux or macOS client for retail play.
@@ -112,6 +116,7 @@ manual edit the release needs.
 | --- | --- | --- |
 | Version, tag, date, notes link | `release.json` → `release.*` | Every post and file page |
 | Files, sizes, SHA-256 | `release.json` → `release.packages.*` | ModDB file pages, `release-facts.md` |
+| ModDB file page URLs | `release.json` → `release.moddb.*` (by hand, after posting) | News post download links |
 | What's new | `release.json` → `whats_new` | File pages, news post, Reddit, Steam, Discord |
 | Known limitations | this page | News post "Straight answers", file pages, Reddit replies, FAQ |
 | Upgrade note | this page | ModDB Windows file page |
