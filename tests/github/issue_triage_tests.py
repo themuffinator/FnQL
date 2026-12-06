@@ -33,6 +33,18 @@ class IssueTriageTests(unittest.TestCase):
         self.assertEqual(parsed["summary"], "ok")
         self.assertEqual(parsed["issueType"], "bug")
 
+    def test_build_repo_context_reads_current_docs(self) -> None:
+        # Issue #16's triage run crashed on a doc path left over from FnQ3.
+        issue = {"title": "Steam provider renderer audio console build", "body": "screenshot"}
+        context = issue_triage.build_repo_context(issue)
+        self.assertIn("## docs/fnql/TECHNICAL.md\n", context)
+        self.assertNotIn("docs/fnquake3/", context)
+
+    def test_excerpt_tolerates_missing_files(self) -> None:
+        with tempfile.TemporaryDirectory() as tmp:
+            with mock.patch("sys.stderr"):
+                self.assertEqual(issue_triage.excerpt(Path(tmp) / "missing.md", 1, 10), "")
+
     def test_similarity_score_prefers_near_duplicates(self) -> None:
         left = {
             "title": "screenshot cubemap produces 6 almost identical images",
