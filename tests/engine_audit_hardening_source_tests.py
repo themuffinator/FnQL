@@ -295,6 +295,47 @@ class ServerStateTests(unittest.TestCase):
             after = connect[connect.index(refusal) :]
             self.assertLess(after.index("*newcl = {};"), after.index("return;"))
 
+    def test_protocol91_restart_on_the_same_endpoint_reuses_its_slot(self) -> None:
+        # Retail SV_DirectConnect reuses a slot when the base address matches and
+        # either the qport or the UDP port does (QLSRP sv_client.c). PR #15 covers
+        # the same-endpoint, new-qport case for protocol-91 clients only.
+        source = read("code/server/sv_client.cpp")
+        connect = body(source, "void SV_DirectConnect( const netadr_t *from ) {", "// build a new connection")
+
+        # The endpoint must have passed the challenge before it can claim a slot.
+        scan = connect.index("client_t *restartSlot = nullptr;")
+        self.assertLess(connect.index("SV_VerifyChallenge( challenge, from )"), scan)
+        self.assertLess(connect.index("qport = SV_ParseInt( v );"), scan)
+        self.assertEqual(connect.count('"print\\nToo many connections.\\n"'), 1)
+
+        # Only an exact protocol-91 UDP endpoint with a different qport matches,
+        # and the slot being replaced does not count against sv_maxclientsPerIP.
+        loop = connect[scan : connect.index("if ( n >= sv_maxclientsPerIP->integer ) {")]
+        self.assertIn("cl_proto == QL_RETAIL_PROTOCOL_VERSION", loop)
+        self.assertIn("from->type == NA_IP", loop)
+        self.assertIn("client.netchan.wireProfile == NETCHAN_WIRE_QL_RETAIL", loop)
+        exact = loop.index("if ( NET_CompareAdr( from, &client.netchan.remoteAddress ) ) {")
+        self.assertLess(exact, loop.index("restartSlot = &client;"))
+        self.assertLess(loop.index("restartSlot = &client;"), loop.index("++n;"))
+
+        # Slot choice keeps the private-slot boundary.
+        self.assertIn("if ( restartSlot && SV_ClientIndex( restartSlot ) >= startIndex ) {", connect)
+
+        # Steam allows one ticket session per account: a validated session for the
+        # same SteamID ends before its replacement ticket is submitted.
+        begin = connect.index("FNQL_Steam_BeginAuthSession(")
+        guard = connect.index("restartSlot->platformAuthValidated")
+        self.assertLess(guard, begin)
+        self.assertIn("restartSlot->platformSteamIdValue == auth.steamId", connect[guard:begin])
+        self.assertLess(connect.index("SV_ReleaseRestartSlot( restartSlot, newcl, qport );"), begin)
+        self.assertEqual(connect.count("SV_ReleaseRestartSlot( restartSlot, newcl, qport );"), 2)
+
+        release = body(source, "static void SV_ReleaseRestartSlot(", "SV_DirectConnect")
+        self.assertLess(release.index("GAME_CLIENT_DISCONNECT"), release.index("SV_FreeClient( previous );"))
+        self.assertLess(release.index("SV_FreeClient( previous );"), release.index("*previous = {};"))
+        free = body(source, "void SV_FreeClient(client_t *client)", "SV_CloseDownload(client);")
+        self.assertIn("FNQL_Steam_EndAuthSession( client->platformSteamIdValue );", free)
+
     def test_departed_player_steam_id_is_not_left_for_a_bot(self) -> None:
         source = read("code/server/sv_client.cpp")
         drop = body(source, "// nuke user info", "drop->justConnected = qfalse;")
