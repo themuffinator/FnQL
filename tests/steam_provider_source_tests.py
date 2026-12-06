@@ -243,6 +243,25 @@ class SteamProviderSourceTests(unittest.TestCase):
         self.assertIn("!state.loginPromptOffered", gate)
         self.assertIn('!Cvar_VariableIntegerValue("com_buildScript")', gate)
 
+    def test_active_process_repair_switch_reaches_provider_environment(self) -> None:
+        # The repair of Steam's stale legacy ActiveProcess pid lives in the
+        # provider; the engine only forwards an explicit opt-out through the
+        # environment so the provider ABI stays unchanged.
+        loader = (ROOT / "code/platform/fnql_steam.cpp").read_text(encoding="utf-8")
+        self.assertIn(
+            'kActiveProcessRepairVariable = "FNQL_STEAM_REPAIR_ACTIVE_PROCESS"', loader
+        )
+        self.assertIn(
+            'Cvar_Get("com_steamRepairActiveProcess", "1",\n\t\tCVAR_ARCHIVE_ND | CVAR_INIT)',
+            loader,
+        )
+        init = loader[loader.index("void FNQL_Steam_Init(uint32_t roles)") :]
+        forward = init.index("if (repairActiveProcess->integer == 0)")
+        self.assertLess(forward, init.index("while (StartSteamProvider("))
+        branch = init[forward : init.index("while (StartSteamProvider(")]
+        self.assertIn('SetEnvironmentVariableA(kActiveProcessRepairVariable, "0")', branch)
+        self.assertIn('setenv(kActiveProcessRepairVariable, "0", 1)', branch)
+
     def test_opt_in_failures_announce_non_steam_fallback_once(self) -> None:
         source = (ROOT / "code/platform/fnql_steam.cpp").read_text(encoding="utf-8")
         self.assertIn("void EnterNonSteamFallback", source)

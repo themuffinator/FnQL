@@ -32,6 +32,10 @@ successful release, CI resets `Unreleased` for the next cycle.
 - _None yet._
 
 ### Fixes
+- Starting `fnql.exe` directly no longer loses Steam when the Steam client
+  leaves a stale process ID in its registration. FnQL corrects it and connects
+  to the running Steam, and explains the cause whenever Steam start-up fails.
+  Set `com_steamRepairActiveProcess 0` to have it only report the problem.
 - `com_maxfps` now accepts values above 250 at any time, up to 1000. Before,
   a value set in game (on any server, or in a local match) was cut to 250,
   while one set before the match loaded was kept. The settings slider now goes

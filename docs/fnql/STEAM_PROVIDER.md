@@ -86,6 +86,12 @@ Runtime controls and diagnostics:
   blank uses the API in the detected retail Quake Live install.
 - `com_steamLoginPrompt`: initialization policy, enabled by default; set `0` to
   continue silently instead of raising the startup sign-in notification.
+- `com_steamRepairActiveProcess`: initialization policy, enabled by default;
+  set `0` to have the provider only report a stale Steam registration instead
+  of repairing it (see [Stale ActiveProcess registration](#stale-activeprocess-registration)).
+  The engine forwards `0` to the provider as
+  `FNQL_STEAM_REPAIR_ACTIVE_PROCESS=0`, which can also be exported before
+  launch.
 - `steam_status`: reports the provider, ABI status, roles, capabilities, local
   identity, overlay state, and GameServer state without exposing tickets or
   private data.
@@ -94,6 +100,50 @@ Runtime controls and diagnostics:
   is proven end to end.
 - `cl_steamNameLock`: FnQL extension, enabled by default; set `0` to manage
   `name` locally instead of following the Steam persona.
+
+## Stale ActiveProcess registration
+
+Observed in the retail Quake Live `steam_api.dll` (186560 bytes, FileVersion
+02.89.45.04): when `HKCU\Software\Valve\Steam\ActiveProcess\SteamClientDll` is
+set, `SteamAPI_Init` reads the `pid` DWORD from the same key, opens that process
+with `PROCESS_QUERY_INFORMATION`, and requires it to be still running. If it is
+not, initialization fails with `SteamAPI_IsSteamRunning() failed`, and the
+library has no other way to find Steam. Only when `SteamClientDll` is absent
+does it fall back to a `steamclient.dll` beside the game.
+
+Observed on a Windows machine running the 64-bit Steam client
+(November–December 2026): Steam kept `SteamClientDll` and `ActiveUser` in that
+key current and recorded its live process ID as `SteamPID` under
+`HKLM\SOFTWARE\Valve\Steam` (32-bit view). Over about thirty Steam restarts it
+did not refresh `ActiveProcess\pid`, including while it launched other games.
+A client started outside Steam, such as `fnql.exe` started directly, then failed
+`SteamAPI_Init` although Steam was running and signed in. Whether every
+current Steam installation behaves this way is not established.
+
+FnQL-Steam 0.3.3 and later handle this inside the provider, and only after
+`SteamAPI_Init` has failed, so a healthy machine sees no registry access at
+all. The provider repairs the value only when every one of these holds:
+
+- `SteamClientDll` is registered, so the retail library reads `pid`.
+- `pid` is missing or names a process that fails the retail check (exited, not
+  merely inaccessible).
+- `SteamPID` names a running process whose image is `steam.exe` from Steam's
+  `InstallPath`.
+- That Steam process passes the same `PROCESS_QUERY_INFORMATION` check the
+  retail library will apply.
+- `pid` still holds the value first read.
+
+It then writes the live Steam process ID into `ActiveProcess\pid`, logs the old
+and new IDs, and retries `SteamAPI_Init` once. It never overwrites a `pid`
+whose process still passes the retail check, never claims success it did not
+get from Steam, and leaves authentication entirely to the real Steam client.
+With `com_steamRepairActiveProcess 0` it only reports the problem.
+
+A failed `SteamAPI_Init` is reported by cause: Steam not running, Steam's
+client library unregistered, Steam running but not queryable from this process
+(usually a privilege mismatch between Steam and FnQL), a stale `pid` with the
+repair off or impossible, or Steam reachable but with no signed-in user or no
+Quake Live licence.
 
 ## Local player identity
 
