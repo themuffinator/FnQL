@@ -223,6 +223,26 @@ class ClientCvarCompatibilitySourceTests(unittest.TestCase):
         # The engine-safe integer parse stays the default for other cvars.
         self.assertIn("return Cvar_ParseInteger( s );", cvar)
 
+    def test_frame_cap_keeps_engine_range_under_cgame_bounds(self) -> None:
+        # Retail's cgame registers com_maxfps as [30, 250]. FnQL keeps the
+        # engine's [0, 1000] range instead, so a cap set in game is not cut to
+        # 250 while one set before the cgame loaded survives. Every other
+        # cgame-bounded cvar still takes the retail bound.
+        start = self.cgame.index("static void QDECL QL_CG_trap_Cvar_RegisterRange(")
+        body = self.cgame[start:self.cgame.index("\n}\n", start)]
+        exemption = body.index("if ( cv && cv == com_maxfps ) {")
+        self.assertLess(exemption, body.index("return;"))
+        self.assertLess(
+            body.index("return;"),
+            body.index("Cvar_CheckRange( cv, minimumValue, maximumValue, CV_RETAIL_BOUNDED );"),
+        )
+        self.assertEqual(body.count("return;"), 1)
+        settings = read("code/client/webui/fnql-settings.js")
+        self.assertIn(
+            "{ name: 'com_maxfps', title: 'Frame Rate Limit', type: 'range', min: 0, max: 1000,",
+            settings,
+        )
+
 
 if __name__ == "__main__":
     unittest.main()

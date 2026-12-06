@@ -32,7 +32,10 @@ successful release, CI resets `Unreleased` for the next cycle.
 - _None yet._
 
 ### Fixes
-- _None yet._
+- `com_maxfps` now accepts values above 250 at any time, up to 1000. Before,
+  a value set in game (on any server, or in a local match) was cut to 250,
+  while one set before the match loaded was kept. The settings slider now goes
+  to 1000, and `com_maxfps 250x` still removes the cap, as in retail.
 
 ### Documentation and Tooling
 - _None yet._

@@ -267,7 +267,7 @@
       {
         title: 'Performance',
         left: [
-          { name: 'com_maxfps', title: 'Frame Rate Limit', type: 'range', min: 0, max: 250, step: 5,
+          { name: 'com_maxfps', title: 'Frame Rate Limit', type: 'range', min: 0, max: 1000, step: 5,
             help: '0 removes the limit.' },
           { name: 'com_maxfpsUnfocused', title: 'Unfocused Frame Rate Limit', type: 'range', min: 0, max: 250, step: 5 }
         ],

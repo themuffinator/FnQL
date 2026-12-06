@@ -2286,6 +2286,18 @@ static void QDECL QL_CG_trap_Cvar_RegisterRange( vmCvar_t *vmCvar, const char *v
 	Cvar_Register( vmCvar, varName, defaultValue, flags, cgvm ? cgvm->privateFlag : CVAR_PRIVATE );
 
 	cvar_t *cv = Cvar_Get( varName, defaultValue, flags );
+	if ( cv && cv == com_maxfps ) {
+		// Deliberate superset: the frame cap keeps the engine's [0, 1000]
+		// range (common.c). Retail's cgame registers com_maxfps as [30, 250]
+		// (QLSRP cg_main.c) on top of a [30, 250] engine cvar, so retail only
+		// passes 250 through "250x". Applying the cgame bound here made the
+		// cap depend on timing: a value set before the cgame loaded survived,
+		// because the forced range check re-sets an unchanged string, while
+		// any value set in game was cut to 250. Frame rate is client-local and
+		// no server sees it, so FnQL allows above 250 at all times; "250x"
+		// keeps its retail meaning under the engine's CV_RETAIL_BOUNDED check.
+		return;
+	}
 	if ( cv ) {
 		// Retail bounds are numeric clamps, not an integer type declaration. A
 		// large part of cgame uses integral-looking endpoints for float defaults
