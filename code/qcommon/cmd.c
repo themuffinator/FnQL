@@ -450,7 +450,17 @@ static void Cmd_Exec_f( void ) {
 		!Q_stricmp( filename, QL_CONFIG_REPLICATE_FILE );
 	FS_BypassPure();
 	if ( profileConfig ) {
-		FS_ReadProfileFile( filename, &f.v );
+		char profilePath[MAX_QPATH];
+		qboolean retailCopy;
+
+		f.v = NULL;
+		if ( FS_ResolveProfileConfig( filename, profilePath, sizeof( profilePath ), &retailCopy ) ) {
+			if ( retailCopy ) {
+				Com_Printf( "Importing retail Quake Live settings from %s; FnQL saves them to %s "
+					"and leaves retail's file unchanged.\n", profilePath, filename );
+			}
+			FS_ReadProfileFile( profilePath, &f.v );
+		}
 	} else {
 		FS_ReadFile( filename, &f.v );
 	}

@@ -838,6 +838,9 @@ void	FS_FreeFileList( char **list );
 
 qboolean FS_FileExists( const char *file );
 qboolean FS_ProfileFileExists( const char *file );
+qboolean FS_ResolveProfileConfig( const char *filename, char *qpath, int qpathSize,
+	qboolean *retailCopy );
+qboolean FS_ProfileConfigExists( const char *filename );
 
 char   *FS_BuildOSPath( const char *base, const char *game, const char *qpath );
 

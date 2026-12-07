@@ -14,15 +14,29 @@ Reddit's default Rich Text editor shows Markdown literally. Either switch the
 editor to Markdown mode and paste `out/quakelive-launch.md`'s body, or paste
 from the rich-text page, which puts formatted text on the clipboard.
 
-Recommended: a **gallery post** with these images in this order, then the
-body as the first comment straight away. Give each image the caption from
-`../moddb/MEDIA.md`.
+Recommended: a **gallery post** with these images in this order and these
+captions (Reddit allows 180 characters), with the body in the post's body
+field, or as the first comment straight away where the sub's image posts
+have none.
 
-1. `../images/screenshots/fnql-hiddenfortress-rail.jpg` (hero)
-2. `../images/features/fnql-feature-highlight-modes.jpg`
-3. `../images/features/fnql-feature-sun-shadows-action.jpg`
-4. `../images/features/fnql-feature-celshading.jpg`
-5. `../images/features/fnql-feature-hdr.jpg`
+1. `../images/screenshots/fnql-hiddenfortress-rail.jpg`: "Hidden Fortress
+   under Vulkan: a railgun shot cuts across the atrium."
+2. `../images/features/fnql-feature-highlight-modes.jpg`: "Optional player
+   highlighting: rim light, outline or both, in your own colours. Same frame
+   in every panel."
+3. `../images/features/fnql-feature-hdr.jpg`: "HDR and bloom on Cure: classic
+   SDR on the left, FnQL's HDR pipeline on the right (GLx)."
+4. `../images/features/fnql-feature-highlight-team.jpg`: "Team-coloured
+   highlighting in a TDM, seen from the blue team."
+5. `../images/features/fnql-feature-celshading-closeup.jpg`: "Optional cel
+   shading: banded model lighting and outlines. Off on the left."
+6. `../images/screenshots/fnql-elder-vk.jpg`: "Elder under Vulkan. Every shot
+   here is FnQL, captured with its windowless client."
+
+Every image here is free of Quake Live signage (`../images/README.md`).
+Don't swap in the cel-shading, sun-shadows or split highlighting comparisons
+on Thunderstruck, or the dynamic-lights one on Campgrounds: each shows a
+QUAKE LIVE billboard or banner.
 
 A text post allows the full body in the post itself; image posts get more
 reach.

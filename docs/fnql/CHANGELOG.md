@@ -36,6 +36,12 @@ successful release, CI resets `Unreleased` for the next cycle.
   leaves a stale process ID in its registration. FnQL corrects it and connects
   to the running Steam, and explains the cause whenever Steam start-up fails.
   Set `com_steamRepairActiveProcess 0` to have it only report the problem.
+- The first launch now picks up your retail Quake Live settings and binds.
+  Retail keeps them in `<SteamID64>\baseq3\`, which FnQL never read, so it
+  started from defaults. FnQL imports them once and saves its own copy;
+  retail's files are left unchanged. If FnQL already saved settings of its
+  own, delete its `qzconfig.cfg` and `repconfig.cfg` from `<SteamID64>\` to
+  import retail's.
 - `com_maxfps` now accepts values above 250 at any time, up to 1000. Before,
   a value set in game (on any server, or in a local match) was cut to 250,
   while one set before the match loaded was kept. The settings slider now goes

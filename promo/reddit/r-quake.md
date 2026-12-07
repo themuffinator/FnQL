@@ -13,12 +13,15 @@
 A **gallery post** of four to six images, with the body as the first
 comment:
 
-- two or three screenshots from `../images/screenshots/` (for example
-  `fnql-japanesecastles-vk.jpg`, `fnql-elder-vk.jpg`, `fnql-cure-glx.jpg`)
-- `../images/features/fnql-feature-celshading.jpg`
-- `../images/features/fnql-feature-dlight-shadows.jpg` (caption: shown with
-  two `r_dlightTest` test lights)
+- two or three logo-free screenshots from `../images/screenshots/` (for
+  example `fnql-elder-vk.jpg`, `fnql-overkill-glx.jpg`, `fnql-cure-glx.jpg`;
+  not Almost Lost, Campgrounds, Furious Heights, Japanese Castles, Lost
+  World or Thunderstruck, which show Quake Live signage)
+- `../images/features/fnql-feature-celshading-closeup.jpg`
 - `../images/features/fnql-feature-hdr.jpg`
+
+Leave out `fnql-feature-celshading.jpg` and `fnql-feature-dlight-shadows.jpg`:
+each shows a QUAKE LIVE billboard or banner.
 
 The body says every screenshot was captured with the windowless client; keep
 it to FnQL's own shots so that stays true.

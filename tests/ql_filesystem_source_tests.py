@@ -41,11 +41,26 @@ class QuakeLiveFilesystemSourceTests(unittest.TestCase):
         self.assertIn("FS_FOpenProfileFileWrite", files)
         self.assertIn("FS_ProfileQpathIsValid", files)
         self.assertIn("Sys_ReplaceFile", files)
-        self.assertIn("FS_ReadProfileFile( filename, &f.v )", command)
+        self.assertIn("FS_ResolveProfileConfig( filename, profilePath", command)
+        self.assertIn("FS_ReadProfileFile( profilePath, &f.v )", command)
         self.assertIn("Com_WriteQLConfigurationFiles", common)
         self.assertIn("Cmd_WriteAliases( hardwareFile )", common)
         self.assertNotIn('FS_AddGameDirectory( fs_homepath->string, "" )', files)
         self.assertNotIn("FS_ReorderSearchPaths", files)
+
+    def test_client_imports_retail_profile_configs_from_baseq3(self):
+        files = (ROOT / "code/qcommon/files.c").read_text(encoding="utf-8")
+        common = (ROOT / "code/qcommon/common.c").read_text(encoding="utf-8")
+
+        body = files[files.index("qboolean FS_ResolveProfileConfig("):]
+        body = body[:body.index("\n}\n")]
+        # FnQL's profile-root copy wins; retail's baseq3 copy is client-only.
+        self.assertLess(body.index("FS_ProfileFileExists( filename )"),
+                        body.index('"%s/%s", BASEGAME, filename'))
+        self.assertLess(body.index("#ifdef DEDICATED"), body.index("BASEGAME"))
+        self.assertIn("FS_ProfileConfigExists( QL_CONFIG_HARDWARE_FILE )", common)
+        self.assertIn("FS_ProfileConfigExists( QL_CONFIG_HARDWARE_FILE )", files)
+        self.assertNotIn("FS_ProfileFileExists( QL_CONFIG_HARDWARE_FILE )", common + files)
 
     def test_profile_paths_are_private_and_never_persisted(self):
         cvars = (ROOT / "code/qcommon/cvar.c").read_text(encoding="utf-8")

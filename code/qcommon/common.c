@@ -3200,11 +3200,12 @@ static void Com_ExecuteCfg( void )
 	Cbuf_ExecuteText(EXEC_NOW, "exec default.cfg\n");
 	Cbuf_Execute(); // Always execute after exec to prevent text buffer overflowing
 
-	// Retail QL stores the managed client config at the active Steam profile
-	// root. Existing FnQ3/FnQL q3config.cfg files remain a one-way migration
-	// fallback when no qzconfig.cfg exists yet.
+	// FnQL keeps the managed client config at the active Steam profile root.
+	// Until it has written one, retail's copy in <profile>/baseq3 is imported
+	// (FS_ResolveProfileConfig); FnQ3/FnQL q3config.cfg files remain the last
+	// one-way migration fallback when neither qzconfig.cfg exists.
 	if ( !Com_SafeMode() ) {
-		if ( FS_ProfileFileExists( QL_CONFIG_HARDWARE_FILE ) ) {
+		if ( FS_ProfileConfigExists( QL_CONFIG_HARDWARE_FILE ) ) {
 			Cbuf_ExecuteText( EXEC_NOW, "execq " QL_CONFIG_HARDWARE_FILE "\n" );
 		} else {
 			Cbuf_ExecuteText( EXEC_NOW, "execq " Q3CONFIG_CFG "\n" );
