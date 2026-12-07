@@ -34,7 +34,13 @@
 #endif
 //#define MIN_IMAGE_ALIGN (128*1024)
 #define VK_NUM_MENU_BLUR_IMAGES 3
-#define MAX_ATTACHMENTS_IN_POOL (13+VK_NUM_MENU_BLUR_IMAGES+VK_NUM_BLOOM_PASSES*2) // depth + depth fade + shadow atlases + main/motion/liquid resolves + msaa + screenmap color/msaa/depth + capture + bloom extract/blur pairs + menu soft-focus pyramid
+// Every attachment vk_create_attachments() can create with all features on:
+// depth, depth fade, the dlight/spot/csm shadow atlases (5), main color
+// resolve, motion blur and underwater scratch copies, liquid snapshot (4),
+// msaa color, screenmap color/msaa/depth, capture (5), then the bloom extract
+// image with its blur pairs and the menu soft-focus pyramid. Overflowing it is
+// fatal, so tests/vulkan_robustness_source_tests.py recounts it.
+#define MAX_ATTACHMENTS_IN_POOL (14+1+VK_NUM_BLOOM_PASSES*2+VK_NUM_MENU_BLUR_IMAGES)
 #define VK_MAX_FRAME_TIMESTAMPS 64
 #define VK_PIPELINE_CACHE_MAX_BYTES (32 * 1024 * 1024)
 
@@ -337,6 +343,7 @@ void vk_clear_depth( qboolean clear_stencil );
 void vk_clear_depth_force( qboolean clear_stencil );
 void vk_begin_frame( void );
 void vk_end_frame( void );
+void vk_flush_frame( void );
 qboolean vk_depth_fade_supported( void );
 qboolean vk_depth_fade_available( void );
 qboolean vk_depth_fade_ready( void );
@@ -404,7 +411,7 @@ void vk_bind_index_buffer( VkBuffer buffer, uint32_t offset );
 void vk_draw_indexed( uint32_t indexCount, uint32_t firstIndex );
 #endif
 void vk_reset_descriptor( int index );
-void vk_invalidate_descriptor_sets( void );
+void vk_invalidate_main_layout( void );
 void vk_update_descriptor( int index, VkDescriptorSet descriptor );
 void vk_update_descriptor_offset( int index, uint32_t offset );
 
@@ -446,6 +453,8 @@ typedef struct vk_tess_s {
 	VkSemaphore image_acquired;
 	uint32_t	swapchain_image_index;
 	qboolean	swapchain_image_acquired;
+	qboolean	image_acquired_pending;	// image_acquired holds a signal no submit has waited on yet
+	qboolean	present_ready;			// swapchain_rendering_finished[index] signaled for this image
 #ifdef USE_UPLOAD_QUEUE
 	VkSemaphore rendering_finished2;
 #endif
@@ -468,8 +477,12 @@ typedef struct vk_tess_s {
 		uint32_t		start, end;
 		VkDescriptorSet	current[VK_DESC_COUNT]; // 0:uniform, 1:color0, 2:color1/depth fade, 3:color2, 4:fog
 		uint32_t		offset[1]; // 0 (uniform)
-		qboolean		all_bound; // every set 0..VK_DESC_COUNT-1 bound with vk.pipeline_layout in this command buffer
+		qboolean		all_bound; // every set of vk.pipeline_layout bound with that layout in this command buffer
 	} descriptor_set;
+
+	float				mvp[16];	// last MVP pushed through vk.pipeline_layout
+	qboolean			mvp_set;	// mvp holds a value pushed in this command buffer
+	qboolean			mvp_stale;	// another layout's push constants disturbed it since
 
 	Vk_Depth_Range		depth_range;
 	VkPipeline			last_pipeline;
@@ -500,6 +513,8 @@ typedef struct {
 
 	VkSwapchainKHR swapchain;
 	uint32_t swapchain_image_count;
+	VkExtent2D swapchain_extent;	// imageExtent the swapchain was created with
+	qboolean swapchainRestartPending;	// re-creation deferred until the surface is drawable
 	VkImage swapchain_images[MAX_SWAPCHAIN_IMAGES];
 	VkImageView swapchain_image_views[MAX_SWAPCHAIN_IMAGES];
 	VkSemaphore swapchain_rendering_finished[MAX_SWAPCHAIN_IMAGES];
@@ -910,6 +925,7 @@ typedef struct {
 	uint32_t image_chunk_size;
 
 	uint32_t maxBoundDescriptorSets;
+	uint32_t mainLayoutSetCount;	// sets in vk.pipeline_layout: VK_DESC_COUNT, or 4 on devices bound to 4
 
 #ifdef USE_UPLOAD_QUEUE
 	VkFence aux_fence;

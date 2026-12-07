@@ -113,9 +113,12 @@ class VulkanDescriptorLifetimeSourceTests(unittest.TestCase):
         bind_body = function_body(source, "void vk_bind_descriptor_sets( void )")
         widen = bind_body.index("if ( !vk.cmd->descriptor_set.all_bound ) {")
         self.assertLess(widen, bind_body.index("offset_count = 0;"))
-        self.assertIn("end = VK_DESC_COUNT - 1;", bind_body[widen:])
+        # The widening runs before the nothing-dirty early return, so a layout
+        # disturbed by another pass is rebound even when no set changed.
+        self.assertLess(widen, bind_body.index("} else if ( start == ~0U ) {"))
+        self.assertIn("end = last;", bind_body[widen:])
         self.assertIn(
-            "if ( start == VK_DESC_UNIFORM && end == VK_DESC_COUNT - 1 ) {\n"
+            "if ( start == VK_DESC_UNIFORM && end == last ) {\n"
             "\t\tvk.cmd->descriptor_set.all_bound = qtrue;",
             bind_body,
         )
@@ -129,7 +132,7 @@ class VulkanDescriptorLifetimeSourceTests(unittest.TestCase):
         backend = normalized_text("code/renderervk/tr_backend.c")
         calls = backend.count("vk_bloom();")
         self.assertGreater(calls, 0)
-        self.assertEqual(calls, backend.count("vk_bloom();\n\t\tvk_invalidate_descriptor_sets();"))
+        self.assertEqual(calls, backend.count("vk_bloom();\n\t\tvk_invalidate_main_layout();"))
 
 
 if __name__ == "__main__":

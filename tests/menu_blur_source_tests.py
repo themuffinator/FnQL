@@ -204,9 +204,14 @@ class ClientTriggerTests(unittest.TestCase):
             with self.subTest(base=base):
                 self.assertIn("vk_update_mvp( NULL );", body)
                 self.assertIn("vk.cmd->last_pipeline = VK_NULL_HANDLE;", body)
-                self.assertIn(
-                    "MIN( VK_DESC_COUNT, vk.maxBoundDescriptorSets ) - 1;", body
-                )
+                if base == "code/renderervk":
+                    # the shared invalidation clamps the full rebind to
+                    # vk.mainLayoutSetCount (tests/vulkan_robustness_source_tests.py)
+                    self.assertIn("vk_invalidate_main_layout();", body)
+                else:
+                    self.assertIn(
+                        "MIN( VK_DESC_COUNT, vk.maxBoundDescriptorSets ) - 1;", body
+                    )
 
     def test_gl_resolves_multisample_only_after_every_decline(self) -> None:
         """Consuming blitMSfbo disarms the frame's only multisample resolve and
@@ -342,7 +347,10 @@ class BackendPipelineTests(unittest.TestCase):
             with self.subTest(base=base):
                 self.assertIn("#define VK_NUM_MENU_BLUR_IMAGES 3", header)
                 # The pool is fixed size; the pyramid has to be budgeted in it.
-                self.assertIn("VK_NUM_MENU_BLUR_IMAGES+VK_NUM_BLOOM_PASSES*2", header)
+                pool = re.search(r"#define MAX_ATTACHMENTS_IN_POOL \(([^)]*)\)", header)
+                self.assertIsNotNone(pool)
+                self.assertIn("VK_NUM_MENU_BLUR_IMAGES", pool.group(1).split("+"))
+                self.assertIn("VK_NUM_BLOOM_PASSES*2", pool.group(1).split("+"))
                 self.assertIn("qboolean vk_menu_blur( float strength );", header)
                 self.assertIn("qboolean vk_menu_blur( float strength )", source)
                 self.assertIn("vk_create_menu_blur_attachments( usage );", source)

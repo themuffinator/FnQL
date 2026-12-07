@@ -31,7 +31,13 @@
 #endif
 //#define MIN_IMAGE_ALIGN (128*1024)
 #define VK_NUM_MENU_BLUR_IMAGES 3
-#define MAX_ATTACHMENTS_IN_POOL (13+VK_NUM_MENU_BLUR_IMAGES+VK_NUM_BLOOM_PASSES*2) // depth + depth snapshot + 3 shadow atlases + main/motion/liquid resolves + msaa + screenmap color/msaa/depth + capture + bloom extract/blur pairs
+// Every attachment vk_create_attachments() can create with all features on:
+// depth, liquid depth, the dlight/spot/csm shadow atlases (5), main color
+// resolve, motion blur and underwater scratch copies, liquid snapshot (4),
+// msaa color, screenmap color/msaa/depth, capture (5), then the bloom extract
+// image with its blur pairs and the menu soft-focus pyramid. Overflowing it is
+// fatal, so tests/vulkan_robustness_source_tests.py recounts it.
+#define MAX_ATTACHMENTS_IN_POOL (14+1+VK_NUM_BLOOM_PASSES*2+VK_NUM_MENU_BLUR_IMAGES)
 
 // Descriptor-slot registry used by the main material pipeline layout.
 // Keep these slots stable so shader/pipeline code can bind descriptors consistently.

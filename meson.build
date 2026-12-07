@@ -1479,6 +1479,9 @@ test('fnql_fnq3_bloom_parity_source', python,
 test('fnql_vulkan_descriptor_lifetime_source', python,
   args: files('tests/vulkan_descriptor_lifetime_source_tests.py'),
 )
+test('fnql_vulkan_robustness_source', python,
+  args: files('tests/vulkan_robustness_source_tests.py'),
+)
 test('fnql_rtx_renderer_contract_source', python,
   args: files('tests/rtx_renderer_contract_source_tests.py'),
 )

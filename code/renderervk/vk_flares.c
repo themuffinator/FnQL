@@ -297,7 +297,6 @@ static void RB_TestFlare( flare_t *f ) {
 	float			fade;
 	float			*m;
 	uint32_t		offset;
-	int				i;
 
 	backEnd.pc.c_flareTests++;
 
@@ -345,10 +344,8 @@ static void RB_TestFlare( flare_t *f ) {
 #ifdef USE_VBO
 	tess.vboIndex = 0;
 #endif
-	// invalidate descriptors
-	for ( i = 0; i < VK_DESC_COUNT; i++ ) {
-		vk_reset_descriptor( i );
-	}
+	// vk_draw_dot() binds the storage layout at set 0; it invalidates the main
+	// layout's sets itself, keeping their handles for the full rebind
 	// render test dot
 	vk_bind_pipeline( vk.dot_pipeline );
 	vk_bind_geometry( TESS_XYZ );

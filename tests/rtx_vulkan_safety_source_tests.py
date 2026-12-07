@@ -253,9 +253,7 @@ class RtxVulkanSafetySourceTests(unittest.TestCase):
             r"#define\s+VK_NUM_MENU_BLUR_IMAGES\s+(\d+)", self.header
         )
         pool_size = re.search(
-            r"#define\s+MAX_ATTACHMENTS_IN_POOL\s+"
-            r"\(\s*(\d+)\s*\+\s*VK_NUM_MENU_BLUR_IMAGES\s*"
-            r"\+\s*VK_NUM_BLOOM_PASSES\s*\*\s*2\s*\)",
+            r"#define\s+MAX_ATTACHMENTS_IN_POOL\s+\(([^)]*)\)",
             self.header,
         )
 
@@ -268,12 +266,20 @@ class RtxVulkanSafetySourceTests(unittest.TestCase):
             and pool_size is not None
         )
 
+        terms = [term.replace(" ", "") for term in pool_size.group(1).split("+")]
+        self.assertIn("VK_NUM_MENU_BLUR_IMAGES", terms)
+        self.assertIn("VK_NUM_BLOOM_PASSES*2", terms)
+        literals = [term for term in terms if term.isdigit()]
+        self.assertEqual(len(terms), len(literals) + 2, f"unexpected pool terms: {terms}")
+
         # Nine bloom images and the three-image menu soft-focus pyramid, plus
         # twelve possible non-bloom attachments: scene, motion, liquid,
         # screen-map color/MSAA/depth, main MSAA or depth snapshot, capture,
-        # main depth, and three shadow atlases.
+        # main depth, and three shadow atlases. This is a floor;
+        # tests/vulkan_robustness_source_tests.py counts every creation call
+        # site, which also includes underwater and liquid depth.
         capacity = (
-            int(pool_size.group(1))
+            sum(int(term) for term in literals)
             + int(menu_blur_images.group(1))
             + int(bloom_passes.group(1)) * 2
         )

@@ -1630,6 +1630,21 @@ uint32_t VK_PushUniform( const vkUniform_t *uniformData ) {
 }
 
 
+/*
+ * Push the uniform for a draw that uses a generated shader but bypasses the
+ * stage iterators (the sky box): the image's texture intensity factor, as
+ * VK_SetTextureFactors() computes it for stages, and no fog or depth fade.
+ */
+void VK_PushImageUniform( const image_t *image )
+{
+	vkUniform_t imageUniform;
+
+	Com_Memset( &imageUniform, 0, sizeof( imageUniform ) );
+	imageUniform.texFactors[0] = VK_ComputeTextureIntensityScale( image );
+	VK_PushUniform( &imageUniform );
+}
+
+
 #ifdef USE_PMLIGHT
 static void VK_CSMShadowFilterOffsets( float *inner, float *outer )
 {

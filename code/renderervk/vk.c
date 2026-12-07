@@ -691,13 +691,16 @@ static void record_image_layout_transition( VkCommandBuffer command_buffer, VkIm
 	}
 
 	switch ( new_layout ) {
+		/* A following render pass may LOAD the attachment (main_load after the
+		 * depth fade copy), and a load is a read: make reads visible as well,
+		 * not only writes (SYNC-HAZARD-READ-AFTER-WRITE). */
 		case VK_IMAGE_LAYOUT_COLOR_ATTACHMENT_OPTIMAL:
 			dst_stage = VK_PIPELINE_STAGE_COLOR_ATTACHMENT_OUTPUT_BIT;
-			barrier.dstAccessMask = VK_ACCESS_COLOR_ATTACHMENT_WRITE_BIT;
+			barrier.dstAccessMask = VK_ACCESS_COLOR_ATTACHMENT_READ_BIT | VK_ACCESS_COLOR_ATTACHMENT_WRITE_BIT;
 			break;
 		case VK_IMAGE_LAYOUT_DEPTH_STENCIL_ATTACHMENT_OPTIMAL:
-			dst_stage = VK_PIPELINE_STAGE_EARLY_FRAGMENT_TESTS_BIT;
-			barrier.dstAccessMask = VK_ACCESS_DEPTH_STENCIL_ATTACHMENT_WRITE_BIT;
+			dst_stage = VK_PIPELINE_STAGE_EARLY_FRAGMENT_TESTS_BIT | VK_PIPELINE_STAGE_LATE_FRAGMENT_TESTS_BIT;
+			barrier.dstAccessMask = VK_ACCESS_DEPTH_STENCIL_ATTACHMENT_READ_BIT | VK_ACCESS_DEPTH_STENCIL_ATTACHMENT_WRITE_BIT;
 			break;
 		case VK_IMAGE_LAYOUT_PRESENT_SRC_KHR:
 			dst_stage = VK_PIPELINE_STAGE_TRANSFER_BIT;
@@ -1522,13 +1525,23 @@ static void vk_create_swapchain( VkPhysicalDevice physical_device, VkDevice devi
 	desc.oldSwapchain = VK_NULL_HANDLE;
 
 	VK_CHECK( qvkCreateSwapchainKHR( device, &desc, NULL, swapchain ) );
+	vk.swapchain_extent = image_extent;
 	vk_set_hdr_metadata();
 	if ( verbose && vk.hdrDisplayActive && !vk.hdrMetadata ) {
 		ri.Printf( PRINT_WARNING, "...%s is not available, presenting HDR10 without static HDR metadata\n", VK_EXT_HDR_METADATA_EXTENSION_NAME );
 	}
 
 	VK_CHECK( qvkGetSwapchainImagesKHR( vk.device, vk.swapchain, &vk.swapchain_image_count, NULL ) );
-	vk.swapchain_image_count = MIN( vk.swapchain_image_count, MAX_SWAPCHAIN_IMAGES );
+	/* The implementation may create more images than requested (and must when
+	 * minImageCount is above the cap). Truncating the list would let
+	 * vkAcquireNextImageKHR return an index past every per-image array. */
+	if ( vk.swapchain_image_count > MAX_SWAPCHAIN_IMAGES ) {
+		const uint32_t count = vk.swapchain_image_count;
+		vk.swapchain_image_count = 0; // shutdown walks the per-image arrays by this count
+		ri.Error( ERR_FATAL, "create_swapchain: the swapchain has %u images, at most %i are supported",
+			count, MAX_SWAPCHAIN_IMAGES );
+		return;
+	}
 	VK_CHECK( qvkGetSwapchainImagesKHR( vk.device, vk.swapchain, &vk.swapchain_image_count, vk.swapchain_images ) );
 
 	for ( i = 0; i < vk.swapchain_image_count; i++ ) {
@@ -5427,19 +5440,37 @@ static qboolean vk_validate_color_grade_lut_atlas( const image_t *image, int *si
 	return qtrue;
 }
 
+/*
+ * The colour-grade LUT images live in the renderer hunk, and R_DeleteTextures()
+ * plus the hunk clear free them on every renderer shutdown, map loads
+ * included. vk_release_resources() drops these references so the next frame
+ * reloads the LUTs instead of binding a descriptor read from freed memory.
+ */
+static image_t *vk_identityColorGradeLut;
+static image_t *vk_colorGradeLut;
+static int vk_colorGradeLutSize;
+static int vk_colorGradeLutModificationCount = -1;
+
+static void vk_forget_color_grade_luts( void )
+{
+	vk_identityColorGradeLut = NULL;
+	vk_colorGradeLut = NULL;
+	vk_colorGradeLutSize = 0;
+	vk_colorGradeLutModificationCount = -1;
+}
+
 static image_t *vk_create_identity_color_grade_lut( int *size )
 {
-	static image_t *identityLut;
 	enum { IDENTITY_LUT_SIZE = 16 };
 	byte data[ IDENTITY_LUT_SIZE * IDENTITY_LUT_SIZE * IDENTITY_LUT_SIZE * 4 ];
 	int r, g, b;
 	const int width = IDENTITY_LUT_SIZE * IDENTITY_LUT_SIZE;
 
-	if ( identityLut ) {
+	if ( vk_identityColorGradeLut ) {
 		if ( size ) {
 			*size = IDENTITY_LUT_SIZE;
 		}
-		return identityLut;
+		return vk_identityColorGradeLut;
 	}
 
 	for ( b = 0; b < IDENTITY_LUT_SIZE; b++ ) {
@@ -5454,39 +5485,36 @@ static image_t *vk_create_identity_color_grade_lut( int *size )
 		}
 	}
 
-	identityLut = R_CreateImage( "*colorGradeIdentityLUT", NULL, data,
+	vk_identityColorGradeLut = R_CreateImage( "*colorGradeIdentityLUT", NULL, data,
 		width, IDENTITY_LUT_SIZE,
 		IMGFLAG_CLAMPTOEDGE | IMGFLAG_NO_COMPRESSION |
 		IMGFLAG_NOSCALE | IMGFLAG_COLORSPACE_LINEAR );
 	if ( size ) {
 		*size = IDENTITY_LUT_SIZE;
 	}
-	return identityLut;
+	return vk_identityColorGradeLut;
 }
 
 static image_t *vk_color_grade_lut_image( int *size )
 {
-	static image_t *lutImage;
-	static int lutSize;
-	static int lutModificationCount = -1;
 	const int flags = IMGFLAG_CLAMPTOEDGE | IMGFLAG_NO_COMPRESSION |
 		IMGFLAG_NOSCALE | IMGFLAG_COLORSPACE_LINEAR;
 
-	if ( !r_colorGradeLUT || r_colorGradeLUT->modificationCount == lutModificationCount ) {
+	if ( !r_colorGradeLUT || r_colorGradeLUT->modificationCount == vk_colorGradeLutModificationCount ) {
 		if ( size ) {
-			*size = lutSize;
+			*size = vk_colorGradeLutSize;
 		}
-		return lutImage;
+		return vk_colorGradeLut;
 	}
 
-	lutModificationCount = r_colorGradeLUT->modificationCount;
-	lutImage = NULL;
-	lutSize = 0;
+	vk_colorGradeLutModificationCount = r_colorGradeLUT->modificationCount;
+	vk_colorGradeLut = NULL;
+	vk_colorGradeLutSize = 0;
 
 	if ( r_colorGradeLUT->string && r_colorGradeLUT->string[0] ) {
 		image_t *loaded = R_FindImageFile( r_colorGradeLUT->string, flags );
-		if ( vk_validate_color_grade_lut_atlas( loaded, &lutSize ) ) {
-			lutImage = loaded;
+		if ( vk_validate_color_grade_lut_atlas( loaded, &vk_colorGradeLutSize ) ) {
+			vk_colorGradeLut = loaded;
 		} else {
 			ri.Printf( PRINT_WARNING,
 				"WARNING: color-grade LUT '%s' must use width N*N and height N; using identity LUT\n",
@@ -5494,14 +5522,14 @@ static image_t *vk_color_grade_lut_image( int *size )
 		}
 	}
 
-	if ( !lutImage ) {
-		lutImage = vk_create_identity_color_grade_lut( &lutSize );
+	if ( !vk_colorGradeLut ) {
+		vk_colorGradeLut = vk_create_identity_color_grade_lut( &vk_colorGradeLutSize );
 	}
 
 	if ( size ) {
-		*size = lutSize;
+		*size = vk_colorGradeLutSize;
 	}
-	return lutImage;
+	return vk_colorGradeLut;
 }
 
 static VkDescriptorSet vk_color_grade_lut_descriptor( void )
@@ -6420,6 +6448,55 @@ static void vk_create_attachments( void )
 }
 
 
+/*
+ * Size of the framebuffers and render areas backed by swapchain images. A
+ * swapchain re-created after OUT_OF_DATE or SUBOPTIMAL during a live window
+ * resize takes the surface's current extent, which can already be smaller
+ * than the window size the renderer keeps using until the debounced
+ * vid_restart. A framebuffer or render area larger than its attachments is
+ * invalid and can write out of bounds, so never exceed the extent the
+ * swapchain was created with.
+ */
+static uint32_t vk_swapchain_target_width( void )
+{
+	uint32_t width = (uint32_t)( gls.windowWidth > 0 ? gls.windowWidth : glConfig.vidWidth );
+
+	if ( vk.swapchain_extent.width != 0 && vk.swapchain_extent.width < width ) {
+		width = vk.swapchain_extent.width;
+	}
+	return width;
+}
+
+
+static uint32_t vk_swapchain_target_height( void )
+{
+	uint32_t height = (uint32_t)( gls.windowHeight > 0 ? gls.windowHeight : glConfig.vidHeight );
+
+	if ( vk.swapchain_extent.height != 0 && vk.swapchain_extent.height < height ) {
+		height = vk.swapchain_extent.height;
+	}
+	return height;
+}
+
+
+/*
+ * Size of the main passes. With r_fbo 0 they draw straight into the
+ * swapchain framebuffers, which vk_swapchain_target_*() may have clamped;
+ * viewport, scissor and clear rects all derive from vk.renderWidth/Height,
+ * so clamping it keeps them inside the render area.
+ */
+static uint32_t vk_main_render_width( void )
+{
+	return vk.fboActive ? (uint32_t)glConfig.vidWidth : MIN( (uint32_t)glConfig.vidWidth, vk_swapchain_target_width() );
+}
+
+
+static uint32_t vk_main_render_height( void )
+{
+	return vk.fboActive ? (uint32_t)glConfig.vidHeight : MIN( (uint32_t)glConfig.vidHeight, vk_swapchain_target_height() );
+}
+
+
 static void vk_create_framebuffers( void )
 {
 	VkImageView framebufferAttachments[4];
@@ -6441,8 +6518,8 @@ static void vk_create_framebuffers( void )
 		desc.attachmentCount = 2;
 		if ( r_fbo->integer == 0 )
 		{
-			desc.width = gls.windowWidth;
-			desc.height = gls.windowHeight;
+			desc.width = vk_swapchain_target_width();
+			desc.height = vk_swapchain_target_height();
 			framebufferAttachments[0] = vk.swapchain_image_views[n];
 			framebufferAttachments[1] = vk.depth_image_view;
 			VK_CHECK( qvkCreateFramebuffer( vk.device, &desc, NULL, &vk.framebuffers.main[n] ) );
@@ -6488,8 +6565,8 @@ static void vk_create_framebuffers( void )
 			// gamma correction
 			desc.renderPass = vk.render_pass.gamma;
 			desc.attachmentCount = 1;
-			desc.width = gls.windowWidth;
-			desc.height = gls.windowHeight;
+			desc.width = vk_swapchain_target_width();
+			desc.height = vk_swapchain_target_height();
 			framebufferAttachments[0] = vk.swapchain_image_views[n];
 			VK_CHECK( qvkCreateFramebuffer( vk.device, &desc, NULL, &vk.framebuffers.gamma[n] ) );
 
@@ -6751,14 +6828,19 @@ static void vk_destroy_sync_primitives( void  ) {
 
 #ifdef USE_UPLOAD_QUEUE
 	qvkDestroySemaphore( vk.device, vk.image_uploaded2, NULL );
+	vk.image_uploaded2 = VK_NULL_HANDLE;
 #endif
 
+	// null each handle: shutdown after a failed swapchain restart comes back here
 	for ( i = 0; i < NUM_COMMAND_BUFFERS; i++ ) {
 		qvkDestroySemaphore( vk.device, vk.tess[i].image_acquired, NULL );
+		vk.tess[i].image_acquired = VK_NULL_HANDLE;
 #ifdef USE_UPLOAD_QUEUE
 		qvkDestroySemaphore( vk.device, vk.tess[i].rendering_finished2, NULL );
+		vk.tess[i].rendering_finished2 = VK_NULL_HANDLE;
 #endif
 		qvkDestroyFence( vk.device, vk.tess[i].rendering_finished_fence, NULL );
+		vk.tess[i].rendering_finished_fence = VK_NULL_HANDLE;
 		if ( vk.tess[i].timestamp_query_pool != VK_NULL_HANDLE ) {
 			qvkDestroyQueryPool( vk.device, vk.tess[i].timestamp_query_pool, NULL );
 			vk.tess[i].timestamp_query_pool = VK_NULL_HANDLE;
@@ -6767,6 +6849,8 @@ static void vk_destroy_sync_primitives( void  ) {
 		vk.tess[i].timestamp_query_valid = qfalse;
 		vk.tess[i].waitForFence = qfalse;
 		vk.tess[i].swapchain_image_acquired = qfalse;
+		vk.tess[i].image_acquired_pending = qfalse;
+		vk.tess[i].present_ready = qfalse;
 	}
 
 	for ( i = 0; i < NUM_COMMAND_BUFFERS; i++ ) {
@@ -6780,6 +6864,7 @@ static void vk_destroy_sync_primitives( void  ) {
 
 #ifdef USE_UPLOAD_QUEUE
 	qvkDestroyFence( vk.device, vk.aux_fence, NULL );
+	vk.aux_fence = VK_NULL_HANDLE;
 
 	vk.rendering_finished = VK_NULL_HANDLE;
 	vk.image_uploaded = VK_NULL_HANDLE;
@@ -6882,6 +6967,10 @@ static void vk_destroy_swapchain( void ) {
 	}
 
 	qvkDestroySwapchainKHR( vk.device, vk.swapchain, NULL );
+	// a failed re-creation must not leave shutdown a handle to destroy again
+	vk.swapchain = VK_NULL_HANDLE;
+	vk.swapchain_image_count = 0;
+	vk.swapchain_extent.width = vk.swapchain_extent.height = 0;
 }
 
 static void vk_destroy_attachments( void );
@@ -6890,7 +6979,26 @@ static void vk_destroy_pipelines( qboolean resetCount );
 
 static void vk_restart_swapchain( const char *funcname, VkResult res )
 {
+	VkSurfaceCapabilitiesKHR surface_caps;
 	uint32_t i;
+
+	/* A minimized window reports a zero extent (current, min and max on
+	 * Win32), and no swapchain can be created for it. The window can be
+	 * minimized (Win+D, Alt+Tab out of fullscreen, monitor off) before
+	 * CL_IsMinimized() reports it, and acquire or present then returns
+	 * OUT_OF_DATE. Defer the re-creation until the surface is drawable again
+	 * rather than failing in vk_create_swapchain(); until then frames are not
+	 * presented. */
+	if ( qvkGetPhysicalDeviceSurfaceCapabilitiesKHR( vk.physical_device, vk_surface, &surface_caps ) == VK_SUCCESS &&
+		( surface_caps.currentExtent.width == 0 || surface_caps.currentExtent.height == 0 ||
+		  surface_caps.maxImageExtent.width == 0 || surface_caps.maxImageExtent.height == 0 ) ) {
+		if ( !vk.swapchainRestartPending ) {
+			ri.Printf( PRINT_DEVELOPER, "%s(): surface has no drawable extent, deferring swapchain restart\n", funcname );
+		}
+		vk.swapchainRestartPending = qtrue;
+		return;
+	}
+	vk.swapchainRestartPending = qfalse;
 
 	if ( !ri.CL_IsMinimized() ) {
 #ifdef _DEBUG
@@ -7335,7 +7443,8 @@ void vk_initialize( void )
 		desc.sType = VK_STRUCTURE_TYPE_PIPELINE_LAYOUT_CREATE_INFO;
 		desc.pNext = NULL;
 		desc.flags = 0;
-		desc.setLayoutCount = (vk.maxBoundDescriptorSets >= VK_DESC_COUNT) ? VK_DESC_COUNT : 4;
+		vk.mainLayoutSetCount = (vk.maxBoundDescriptorSets >= VK_DESC_COUNT) ? VK_DESC_COUNT : 4;
+		desc.setLayoutCount = vk.mainLayoutSetCount;
 		desc.pSetLayouts = set_layouts;
 		desc.pushConstantRangeCount = 1;
 		desc.pPushConstantRanges = &push_range;
@@ -7923,10 +8032,38 @@ static void vk_forget_pooled_descriptor_sets( void )
 }
 
 
+/*
+ * An ERR_DROP raised between vk_begin_frame() and vk_end_frame() (a backend
+ * overflow check, the pipeline limit, a trapped driver fault) unwinds past the
+ * frame with its command buffer still recording, possibly inside a render
+ * pass, and referencing the images and pipelines released below. Discard it:
+ * otherwise the next vk_begin_frame() sees frame_count set, skips beginning a
+ * new command buffer, and the stale recording is appended to and submitted.
+ * An acquired swapchain image and its pending semaphore signal stay with the
+ * frame slot, and its next submit consumes them.
+ */
+static void vk_discard_unfinished_frame( void )
+{
+	if ( vk.frame_count == 0 || vk.cmd == NULL ) {
+		return;
+	}
+
+	ri.Printf( PRINT_DEVELOPER, "Vulkan: discarding an unfinished frame\n" );
+
+	vk_reset_command_pool_for_reuse( vk.cmd->command_pool, qfalse );
+	vk.cmd->timestamp_query_valid = qfalse;
+	vk.cmd->last_pipeline = VK_NULL_HANDLE;
+	vk_current_render_pass = VK_NULL_HANDLE;
+	vk_current_render_pass_label[0] = '\0';
+	vk.frame_count = 0;
+}
+
+
 void vk_release_resources( void ) {
 	int i, j;
 
 	vk_wait_idle();
+	vk_discard_unfinished_frame();
 
 	for (i = 0; i < vk_world.num_image_chunks; i++) {
 		vk_free_memory_allocation( &vk_world.image_chunks[i].allocation );
@@ -7950,6 +8087,7 @@ void vk_release_resources( void ) {
 
 	VK_CHECK( qvkResetDescriptorPool( vk.device, vk.descriptor_pool, 0 ) );
 	vk_forget_pooled_descriptor_sets();
+	vk_forget_color_grade_luts();
 
 	if ( vk_world.num_image_chunks > 1 ) {
 		// if we allocated more than 2 image chunks - use doubled default size
@@ -8003,6 +8141,10 @@ void vk_create_image( image_t *image, int width, int height, int mip_levels ) {
 	VkFormat format = image->internalFormat;
 
 	if ( image->handle ) {
+		/* Re-creating a live image (a cinematic or the WebUI surface changing
+		 * size): frames still in flight may sample it through its descriptor,
+		 * which is rewritten below. This path is rare, so wait for them. */
+		vk_wait_idle();
 		qvkDestroyImage( vk.device, image->handle, NULL );
 		image->handle = VK_NULL_HANDLE;
 	}
@@ -10558,6 +10700,12 @@ void vk_update_mvp( const float *m ) {
 
 	qvkCmdPushConstants( vk.cmd->command_buffer, vk.pipeline_layout, VK_SHADER_STAGE_VERTEX_BIT, 0, sizeof( push_constants ), push_constants );
 
+	/* Keep the value so vk_draw_geometry() can restore it after a pass whose
+	 * pipeline layout has different push constant ranges left it undefined. */
+	Com_Memcpy( vk.cmd->mvp, push_constants, sizeof( vk.cmd->mvp ) );
+	vk.cmd->mvp_set = qtrue;
+	vk.cmd->mvp_stale = qfalse;
+
 	vk.stats.push_size += sizeof( push_constants );
 }
 
@@ -10791,15 +10939,20 @@ void vk_reset_descriptor( int index )
 
 
 /*
- * Call after work that binds descriptor sets with another pipeline layout and
- * restores only part of the main layout's sets: vk_bloom() binds the blend
- * layout at sets 0..3, which disturbs set 4 as well, then restores 0..3 only.
- * The next vk_bind_descriptor_sets() then rebinds the whole layout.
+ * Call after work that binds descriptor sets or pushes constants through a
+ * pipeline layout other than vk.pipeline_layout. Binding set N through a
+ * layout that is not compatible for set N disturbs sets N and above, and
+ * pushing through a layout with different push constant ranges leaves the
+ * MVP undefined. Post-process passes bind set 0 of the post-process layout;
+ * vk_bloom() binds the blend layout at sets 0..3, then restores 0..3 only;
+ * the flare test binds the storage layout at set 0. The next
+ * vk_draw_geometry() then rebinds the whole layout and re-pushes the MVP.
  */
-void vk_invalidate_descriptor_sets( void )
+void vk_invalidate_main_layout( void )
 {
 	if ( vk.cmd ) {
 		vk.cmd->descriptor_set.all_bound = qfalse;
+		vk.cmd->mvp_stale = qtrue;
 	}
 }
 
@@ -10901,25 +11054,45 @@ void vk_bind_material( const vk_material_t *material )
 void vk_bind_descriptor_sets( void )
 {
 	uint32_t offsets[2], offset_count;
-	uint32_t start, end, count, i;
+	uint32_t start, end, count, last, i;
 
 	start = vk.cmd->descriptor_set.start;
-	if ( start == ~0U )
-		return;
-
 	end = vk.cmd->descriptor_set.end;
 
+	/* vk.pipeline_layout has 4 sets on devices limited to 4 bound sets;
+	 * binding past the layout is invalid (VUID-vkCmdBindDescriptorSets-firstSet-00360). */
+	last = ( vk.mainLayoutSetCount != 0 ? vk.mainLayoutSetCount : VK_DESC_COUNT ) - 1;
+
 	/* Until every set has been bound in this command buffer, widen the bind to
-	 * the whole layout. Pipelines can statically use a set the current draw
-	 * never dirtied (texture1/depth fade at the start of a frame, or the sets a
-	 * post-process layout disturbed); reading an unbound set is undefined and
-	 * can fault the GPU on some drivers (VUID-vkCmdDrawIndexed-None-08600).
-	 * The NULL fill below supplies the white image for unused sets. */
+	 * the whole layout, even when nothing is dirty. Pipelines can statically
+	 * use a set the current draw never dirtied (the uniform block every
+	 * generated shader reads texFactors from, texture1/depth fade at the start
+	 * of a frame, or the sets another layout disturbed); reading an unbound set
+	 * is undefined and can fault the GPU on some drivers
+	 * (VUID-vkCmdDrawIndexed-None-08600). The NULL fill below supplies the
+	 * white image for unused sampler sets. */
 	if ( !vk.cmd->descriptor_set.all_bound ) {
-		end = VK_DESC_COUNT - 1;
+		end = last;
 		if ( vk.cmd->descriptor_set.current[ VK_DESC_UNIFORM ] != VK_NULL_HANDLE ) {
 			start = VK_DESC_UNIFORM;
+		} else if ( start == ~0U || start > VK_DESC_TEXTURE0 ) {
+			start = VK_DESC_TEXTURE0;
 		}
+	} else if ( start == ~0U ) {
+		return;
+	}
+
+	if ( start == VK_DESC_UNIFORM && vk.cmd->descriptor_set.current[ VK_DESC_UNIFORM ] == VK_NULL_HANDLE ) {
+		// a uniform set cannot be substituted with the white image
+		start = VK_DESC_TEXTURE0;
+	}
+	if ( end > last ) {
+		end = last;
+	}
+	if ( start > end ) {
+		vk.cmd->descriptor_set.end = 0;
+		vk.cmd->descriptor_set.start = ~0U;
+		return;
 	}
 
 	offset_count = 0;
@@ -10932,8 +11105,9 @@ void vk_bind_descriptor_sets( void )
 	/* Fill NULL descriptor gaps, including the range end: full-range rebinds
 	 * after mid-frame post-process passes can cover sets (texture2, fog
 	 * collapse) that no material has used yet this frame, and one NULL handle
-	 * would invalidate the entire bind. */
-	for ( i = start + 1; i <= end; i++ ) {
+	 * would invalidate the entire bind. A widened bind can also start at a
+	 * sampler set nothing dirtied; only the uniform set has no substitute. */
+	for ( i = ( start == VK_DESC_UNIFORM ) ? VK_DESC_UNIFORM + 1 : start; i <= end; i++ ) {
 		if ( vk.cmd->descriptor_set.current[i] == VK_NULL_HANDLE ) {
 			vk.cmd->descriptor_set.current[i] = tr.whiteImage->descriptor;
 		}
@@ -10943,7 +11117,7 @@ void vk_bind_descriptor_sets( void )
 	vk.stats.descriptor_bind_calls++;
 	vk.stats.descriptor_bind_sets += count;
 
-	if ( start == VK_DESC_UNIFORM && end == VK_DESC_COUNT - 1 ) {
+	if ( start == VK_DESC_UNIFORM && end == last ) {
 		vk.cmd->descriptor_set.all_bound = qtrue;
 	}
 
@@ -11042,6 +11216,16 @@ void vk_draw_geometry( Vk_Depth_Range depth_range, qboolean indexed ) {
 
 	vk_bind_descriptor_sets();
 
+	/* Every generated vertex shader reads the MVP push constant. Restore it if
+	 * another layout's push left it undefined, or supply the current transform
+	 * if nothing pushed one yet in this command buffer
+	 * (VUID-vkCmdDrawIndexed-maintenance4-08602). */
+	if ( !vk.cmd->mvp_set ) {
+		vk_update_mvp( NULL );
+	} else if ( vk.cmd->mvp_stale ) {
+		vk_update_mvp( vk.cmd->mvp );
+	}
+
 	// configure pipeline's dynamic state
 	vk_update_depth_range( depth_range );
 
@@ -11067,6 +11251,8 @@ void vk_draw_dot( uint32_t storage_offset )
 	}
 
 	qvkCmdBindDescriptorSets( vk.cmd->command_buffer, VK_PIPELINE_BIND_POINT_GRAPHICS, vk.pipeline_layout_storage, VK_DESC_STORAGE, 1, &vk.storage.descriptor, 1, &storage_offset );
+	// set 0 of the storage layout is not compatible with the main layout's
+	vk_invalidate_main_layout();
 
 	// configure pipeline's dynamic state
 	vk_update_depth_range( DEPTH_RANGE_NORMAL );
@@ -11204,8 +11390,8 @@ void vk_begin_main_render_pass( void )
 	vk.spot_shadow_rendered = qfalse;
 	vk.csm_shadow_rendered = qfalse;
 
-	vk.renderWidth = glConfig.vidWidth;
-	vk.renderHeight = glConfig.vidHeight;
+	vk.renderWidth = vk_main_render_width();
+	vk.renderHeight = vk_main_render_height();
 
 	//vk.renderScaleX = (float)vk.renderWidth / (float)glConfig.vidWidth;
 	//vk.renderScaleY = (float)vk.renderHeight / (float)glConfig.vidHeight;
@@ -11221,8 +11407,8 @@ void vk_begin_main_render_pass_load( void )
 
 	vk.renderPassIndex = RENDER_PASS_MAIN;
 
-	vk.renderWidth = glConfig.vidWidth;
-	vk.renderHeight = glConfig.vidHeight;
+	vk.renderWidth = vk_main_render_width();
+	vk.renderHeight = vk_main_render_height();
 
 	vk.renderScaleX = vk.renderScaleY = 1.0f;
 
@@ -11389,8 +11575,7 @@ qboolean vk_capture_liquid_scene( void )
 	 * of trusting a stale match against undefined GPU state. */
 	vk.cmd->last_pipeline = VK_NULL_HANDLE;
 	vk.cmd->depth_range = DEPTH_RANGE_COUNT;
-	vk.cmd->descriptor_set.start = 0;
-	vk.cmd->descriptor_set.end = VK_DESC_COUNT - 1;
+	vk_invalidate_main_layout();
 	Com_Memset( &vk.cmd->scissor_rect, 0xff, sizeof( vk.cmd->scissor_rect ) );
 	backEnd.liquidScreenMapDone = qtrue;
 	return qtrue;
@@ -11786,8 +11971,7 @@ void vk_draw_world_cel_outline( void )
 
 	vk.cmd->last_pipeline = VK_NULL_HANDLE;
 	vk.cmd->depth_range = DEPTH_RANGE_COUNT;
-	vk.cmd->descriptor_set.start = 0;
-	vk.cmd->descriptor_set.end = VK_DESC_COUNT - 1;
+	vk_invalidate_main_layout();
 	/* The static-scissor overlay pipeline left the dynamic scissor undefined;
 	 * poison the cache so the next 3D draw re-emits it. */
 	Com_Memset( &vk.cmd->scissor_rect, 0xff, sizeof( vk.cmd->scissor_rect ) );
@@ -11857,8 +12041,7 @@ void vk_draw_global_fog( void )
 	 * HUD draw to restore its pipeline, descriptor, depth-range, and scissor. */
 	vk.cmd->last_pipeline = VK_NULL_HANDLE;
 	vk.cmd->depth_range = DEPTH_RANGE_COUNT;
-	vk.cmd->descriptor_set.start = 0;
-	vk.cmd->descriptor_set.end = VK_DESC_COUNT - 1;
+	vk_invalidate_main_layout();
 	Com_Memset( &vk.cmd->scissor_rect, 0xff, sizeof( vk.cmd->scissor_rect ) );
 }
 
@@ -11903,9 +12086,40 @@ static void vk_reset_frame_resource_arena( vk_tess_t *frame )
 	Com_Memset( &frame->descriptor_set, 0, sizeof( frame->descriptor_set ) );
 	frame->descriptor_set.start = ~0U;
 
+	frame->mvp_set = qfalse;
+	frame->mvp_stale = qfalse;
+
 	Com_Memset( &frame->scissor_rect, 0, sizeof( frame->scissor_rect ) );
 
 	vk.stats.push_size = 0;
+}
+
+
+/*
+ * Every generated fragment shader reads texFactors from the set 0 uniform
+ * block, but only the stage iterators push one. Seed each command buffer with
+ * neutral values (texture factor 1, no fog, no depth fade) so that draws which
+ * bypass the iterators (beams, debug surfaces) and draws issued before the
+ * first push read defined data from a bound set.
+ */
+static void vk_push_default_uniform( vk_tess_t *frame )
+{
+	vkUniform_t uniform;
+	const uint32_t offset = PAD( frame->vertex_buffer_offset, vk.uniform_alignment );
+
+	if ( frame->vertex_buffer_ptr == NULL || frame->uniform_descriptor == VK_NULL_HANDLE ||
+		offset + vk.uniform_item_size > vk.geometry_buffer_size ) {
+		return;
+	}
+
+	Com_Memset( &uniform, 0, sizeof( uniform ) );
+	uniform.texFactors[0] = 1.0f;
+	Com_Memcpy( frame->vertex_buffer_ptr + offset, &uniform, sizeof( uniform ) );
+	frame->vertex_buffer_offset = offset + vk.uniform_item_size;
+	frame->uniform_read_offset = offset;
+
+	frame->descriptor_set.current[ VK_DESC_UNIFORM ] = frame->uniform_descriptor;
+	frame->descriptor_set.offset[ VK_DESC_UNIFORM ] = offset;
 }
 
 
@@ -11940,23 +12154,66 @@ void vk_begin_frame( void )
 		vk_reset_command_pool_for_reuse( vk.cmd->command_pool, qfalse );
 	}
 
-	if ( !ri.CL_IsMinimized() && !vk.cmd->swapchain_image_acquired ) {
-		qboolean retry = qfalse;
+	if ( vk.swapchainRestartPending && !ri.CL_IsMinimized() ) {
+		// re-created only once the surface is drawable; see vk_restart_swapchain()
+		vk_restart_swapchain( __func__, VK_ERROR_OUT_OF_DATE_KHR );
+	}
+
+	if ( !ri.CL_IsMinimized() && !vk.swapchainRestartPending && !vk.cmd->swapchain_image_acquired ) {
+		int restarts = 0;
+		int timeouts = 0;
 _retry:
 		res = qvkAcquireNextImageKHR( vk.device, vk.swapchain, 1 * 1000000000ULL, vk.cmd->image_acquired, VK_NULL_HANDLE, &vk.cmd->swapchain_image_index );
 		// when running via RDP: "Application has already acquired the maximum number of images (0x2)"
 		// probably caused by "device lost" errors
-		if ( res < 0 ) {
-			if ( res == VK_ERROR_OUT_OF_DATE_KHR && retry == qfalse ) {
-				// swapchain re-creation needed
-				retry = qtrue;
+		if ( res == VK_ERROR_OUT_OF_DATE_KHR ) {
+			/* Swapchain re-creation needed. During a live resize the surface
+			 * can change again before the next acquire; after two attempts,
+			 * or when the surface is not drawable, leave this frame
+			 * unpresented and try again next frame instead of failing. */
+			if ( restarts < 2 ) {
+				restarts++;
 				vk_restart_swapchain( __func__, res );
-				goto _retry;
+				if ( !vk.swapchainRestartPending ) {
+					goto _retry;
+				}
 			} else {
-				ri.Error( ERR_FATAL, "vkAcquireNextImageKHR returned %s", vk_result_string( res ) );
+				vk.swapchainRestartPending = qtrue;
 			}
+			ri.Printf( PRINT_DEVELOPER, "vkAcquireNextImageKHR returned %s, skipping presentation of this frame\n", vk_result_string( res ) );
+			goto _no_image;
 		}
-		vk.cmd->swapchain_image_acquired = qtrue;
+		if ( res < 0 ) {
+			ri.Error( ERR_FATAL, "vkAcquireNextImageKHR returned %s", vk_result_string( res ) );
+		}
+		if ( res == VK_TIMEOUT || res == VK_NOT_READY ) {
+			/* No image was acquired and image_acquired will not be signaled.
+			 * Treating this as success (as positive results used to be) made the
+			 * frame submit wait on a semaphore with no signal pending, which
+			 * hangs the queue. A FIFO swapchain behind an occluded window can
+			 * stall like this. With the offscreen framebuffer the frame still
+			 * renders and is simply not presented; without it the swapchain
+			 * image is the only render target, so keep waiting for one (each
+			 * attempt blocks for up to a second) before giving up. */
+			if ( !vk.fboActive ) {
+				if ( res == VK_TIMEOUT && ++timeouts < 10 ) {
+					ri.Printf( PRINT_WARNING, "vkAcquireNextImageKHR returned %s with r_fbo off, retrying\n", vk_result_string( res ) );
+					goto _retry;
+				}
+				ri.Error( ERR_FATAL, "vkAcquireNextImageKHR returned %s and r_fbo is off; no render target is available", vk_result_string( res ) );
+			}
+			ri.Printf( PRINT_DEVELOPER, "vkAcquireNextImageKHR returned %s, skipping presentation of this frame\n", vk_result_string( res ) );
+		} else {
+			if ( vk.cmd->swapchain_image_index >= vk.swapchain_image_count ) {
+				ri.Error( ERR_FATAL, "vkAcquireNextImageKHR returned image %u of %u",
+					vk.cmd->swapchain_image_index, vk.swapchain_image_count );
+			}
+			vk.cmd->swapchain_image_acquired = qtrue;
+			vk.cmd->image_acquired_pending = qtrue;
+			vk.cmd->present_ready = qfalse;
+		}
+_no_image:
+		;
 	}
 
 	begin_info.sType = VK_STRUCTURE_TYPE_COMMAND_BUFFER_BEGIN_INFO;
@@ -12007,6 +12264,7 @@ _retry:
 
 	// dynamic vertex buffer layout
 	vk_reset_frame_resource_arena( vk.cmd );
+	vk_push_default_uniform( vk.cmd );
 }
 
 
@@ -12036,20 +12294,33 @@ static void vk_resize_geometry_buffer( void )
 }
 
 
-void vk_end_frame( void )
+/*
+ * presentable: qtrue for the RC_SWAP_BUFFERS end of a frame, which signals
+ * swapchain_rendering_finished for vk_present_frame. qfalse for a mid-frame
+ * drain (vk_flush_frame): the recorded work is submitted, but the acquired
+ * image stays with the frame and nothing is signaled for presentation, so the
+ * later presentable submit can still signal it. image_acquired is a binary
+ * semaphore with one signal per acquisition, so exactly one submit may wait
+ * on it.
+ */
+static void vk_finish_frame( qboolean presentable )
 {
 #ifdef USE_UPLOAD_QUEUE
 	VkSemaphore waits[2], signals[2];
 	const VkPipelineStageFlags wait_dst_stage_mask[2] = {VK_PIPELINE_STAGE_COLOR_ATTACHMENT_OUTPUT_BIT, VK_PIPELINE_STAGE_COLOR_ATTACHMENT_OUTPUT_BIT};
 #else
 	const VkPipelineStageFlags wait_dst_stage_mask = VK_PIPELINE_STAGE_COLOR_ATTACHMENT_OUTPUT_BIT;
+	qboolean waitAcquire, signalFinished;
 #endif
+	qboolean swapchainFrame;
 	VkSubmitInfo submit_info;
 
 	if ( vk.frame_count == 0 )
 		return;
 
 	vk.frame_count = 0;
+
+	swapchainFrame = ( !ri.CL_IsMinimized() && vk.cmd->swapchain_image_acquired ) ? qtrue : qfalse;
 
 	if ( vk.geometry_buffer_size_new )
 	{
@@ -12090,12 +12361,12 @@ void vk_end_frame( void )
 			qvkCmdDraw( vk.cmd->command_buffer, 4, 1, 0, 0 );
 		}
 
-		if ( !ri.CL_IsMinimized() )
+		if ( swapchainFrame && presentable )
 		{
 			vk_end_render_pass();
 
-			vk.renderWidth = gls.windowWidth;
-			vk.renderHeight = gls.windowHeight;
+			vk.renderWidth = vk_swapchain_target_width();
+			vk.renderHeight = vk_swapchain_target_height();
 
 			vk.renderScaleX = 1.0;
 			vk.renderScaleY = 1.0;
@@ -12119,8 +12390,11 @@ void vk_end_frame( void )
 	submit_info.pNext = NULL;
 	submit_info.commandBufferCount = 1;
 	submit_info.pCommandBuffers = &vk.cmd->command_buffer;
-	if ( !ri.CL_IsMinimized() ) {
+	if ( swapchainFrame ) {
 #ifdef USE_UPLOAD_QUEUE
+		// this path always waits and signals; it does not support drains
+		vk.cmd->image_acquired_pending = qfalse;
+		vk.cmd->present_ready = qtrue;
 		if ( vk.image_uploaded != VK_NULL_HANDLE ) {
 			waits[0] = vk.cmd->image_acquired;
 			waits[1] = vk.image_uploaded;
@@ -12154,13 +12428,23 @@ void vk_end_frame( void )
 			submit_info.pSignalSemaphores = &vk.swapchain_rendering_finished[ vk.cmd->swapchain_image_index ];
 		}
 #else
-		submit_info.waitSemaphoreCount = 1;
-		submit_info.pWaitSemaphores = &vk.cmd->image_acquired;
-		submit_info.pWaitDstStageMask = &wait_dst_stage_mask;
-		submit_info.signalSemaphoreCount = 1;
-		submit_info.pSignalSemaphores = &vk.swapchain_rendering_finished[ vk.cmd->swapchain_image_index ];
+		/* Without the offscreen framebuffer the main pass writes the swapchain
+		 * image itself, so even a drain must wait for the acquisition; with it
+		 * only the gamma pass of the presentable submit touches the image. */
+		waitAcquire = ( vk.cmd->image_acquired_pending && ( presentable || !vk.fboActive ) ) ? qtrue : qfalse;
+		signalFinished = presentable;
+
+		submit_info.waitSemaphoreCount = waitAcquire ? 1 : 0;
+		submit_info.pWaitSemaphores = waitAcquire ? &vk.cmd->image_acquired : NULL;
+		submit_info.pWaitDstStageMask = waitAcquire ? &wait_dst_stage_mask : NULL;
+		submit_info.signalSemaphoreCount = signalFinished ? 1 : 0;
+		submit_info.pSignalSemaphores = signalFinished ? &vk.swapchain_rendering_finished[ vk.cmd->swapchain_image_index ] : NULL;
 #endif
 	} else {
+#ifndef USE_UPLOAD_QUEUE
+		waitAcquire = qfalse;
+		signalFinished = qfalse;
+#endif
 		submit_info.waitSemaphoreCount = 0;
 		submit_info.pWaitSemaphores = NULL;
 		submit_info.pWaitDstStageMask = NULL;
@@ -12171,10 +12455,39 @@ void vk_end_frame( void )
 	VK_CHECK( qvkQueueSubmit( vk.queue, 1, &submit_info, vk.cmd->rendering_finished_fence ) );
 	vk.cmd->waitForFence = qtrue;
 
+#ifndef USE_UPLOAD_QUEUE
+	if ( waitAcquire ) {
+		vk.cmd->image_acquired_pending = qfalse;
+		if ( !presentable ) {
+			/* A later submit of this frame will not wait on the acquisition
+			 * again, so make sure this one has passed its wait first. */
+			VkResult res = qvkWaitForFences( vk.device, 1, &vk.cmd->rendering_finished_fence, VK_TRUE, 1e10 );
+			if ( res != VK_SUCCESS && res != VK_ERROR_DEVICE_LOST ) {
+				ri.Error( ERR_FATAL, "Vulkan: %s returned %s", "vkWaitForFences", vk_result_string( res ) );
+			}
+		}
+	}
+	if ( signalFinished ) {
+		vk.cmd->present_ready = qtrue;
+	}
+#endif
+
 	// presentation may take undefined time to complete, we can't measure it in a reliable way
 	backEnd.pc.msec = R_ProfileMilliseconds() - backEnd.pc.msec;
 
 	vk.renderPassIndex = RENDER_PASS_MAIN;
+}
+
+
+void vk_end_frame( void )
+{
+	vk_finish_frame( qtrue );
+}
+
+
+void vk_flush_frame( void )
+{
+	vk_finish_frame( qfalse );
 }
 
 
@@ -12184,6 +12497,14 @@ void vk_present_frame( void )
 	VkResult res;
 
 	if ( ri.CL_IsMinimized() || !vk.cmd->swapchain_image_acquired ) {
+		return;
+	}
+
+	if ( !vk.cmd->present_ready ) {
+		/* No presentable submit has signaled swapchain_rendering_finished for
+		 * this image (the frame was only drained, or resized its geometry
+		 * buffer). Presenting would wait on a semaphore with no signal
+		 * pending; keep the image for the next frame instead. */
 		return;
 	}
 
@@ -12202,6 +12523,8 @@ void vk_present_frame( void )
 	present_info.pResults = NULL;
 
 	vk.cmd->swapchain_image_acquired = qfalse;
+	vk.cmd->image_acquired_pending = qfalse;
+	vk.cmd->present_ready = qfalse;
 
 	res = qvkQueuePresentKHR( vk.queue, &present_info );
 	switch ( res ) {
@@ -12533,8 +12856,7 @@ qboolean vk_capture_cubemap_face( uint32_t faceIndex, uint32_t faceSize )
 	vk_begin_main_render_pass_load();
 	vk.cmd->last_pipeline = VK_NULL_HANDLE;
 	vk.cmd->depth_range = DEPTH_RANGE_COUNT;
-	vk.cmd->descriptor_set.start = 0;
-	vk.cmd->descriptor_set.end = VK_DESC_COUNT - 1;
+	vk_invalidate_main_layout();
 	backEnd.doneSurfaces = qfalse;
 	backEnd.doneBloom = qfalse;
 	backEnd.doneMotionBlur = qfalse;
@@ -12938,8 +13260,7 @@ qboolean vk_motion_blur( void )
 	/* Direct post-process binds bypass the normal descriptor/pipeline caches. */
 	vk.cmd->last_pipeline = VK_NULL_HANDLE;
 	vk.cmd->depth_range = DEPTH_RANGE_COUNT;
-	vk.cmd->descriptor_set.start = 0;
-	vk.cmd->descriptor_set.end = VK_DESC_COUNT - 1;
+	vk_invalidate_main_layout();
 	return qtrue;
 }
 
@@ -13153,8 +13474,7 @@ qboolean vk_draw_underwater( void )
 	/* Direct post-process binds bypass the normal descriptor/pipeline caches. */
 	vk.cmd->last_pipeline = VK_NULL_HANDLE;
 	vk.cmd->depth_range = DEPTH_RANGE_COUNT;
-	vk.cmd->descriptor_set.start = 0;
-	vk.cmd->descriptor_set.end = VK_DESC_COUNT - 1;
+	vk_invalidate_main_layout();
 	Com_Memset( &vk.cmd->scissor_rect, 0xff, sizeof( vk.cmd->scissor_rect ) );
 	return qtrue;
 }
@@ -13321,9 +13641,7 @@ qboolean vk_menu_blur( float strength )
 	 * Nulling the cache is what forces the next draw to rebind them. */
 	vk.cmd->last_pipeline = VK_NULL_HANDLE;
 	vk.cmd->depth_range = DEPTH_RANGE_COUNT;
-	vk.cmd->descriptor_set.start = 0;
-	vk.cmd->descriptor_set.end =
-		MIN( VK_DESC_COUNT, vk.maxBoundDescriptorSets ) - 1;
+	vk_invalidate_main_layout();
 	Com_Memset( &vk.cmd->scissor_rect, 0xff, sizeof( vk.cmd->scissor_rect ) );
 
 	/* The same incompatibility leaves the 64-byte MVP push constant undefined,

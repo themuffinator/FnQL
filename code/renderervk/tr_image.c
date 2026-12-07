@@ -107,11 +107,16 @@ void GL_TextureMode( const char *string ) {
 	vk.samplers.filter_min = gl_filter_min;
 	vk.samplers.filter_max = gl_filter_max;
 	vk_update_attachment_descriptors();
+	/* vk_destroy_samplers() destroyed every sampler, not only the mipmap
+	 * ones, so rewrite every image descriptor; the rest (the white image that
+	 * fills unused sets, fog, dlight, UI and WebUI images) would otherwise
+	 * keep a destroyed sampler. */
 	for ( i = 0; i < tr.numImages; i++ ) {
 		img = tr.images[i];
-		if ( img->flags & IMGFLAG_MIPMAP ) {
-			vk_update_descriptor_set( img, qtrue );
+		if ( img == NULL || img->descriptor == VK_NULL_HANDLE || img->view == VK_NULL_HANDLE ) {
+			continue;
 		}
+		vk_update_descriptor_set( img, ( img->flags & IMGFLAG_MIPMAP ) ? qtrue : qfalse );
 	}
 #else
 	// hack to prevent trilinear from being set on voodoo,

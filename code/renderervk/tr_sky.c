@@ -446,6 +446,10 @@ static void FillSkySide( const int mins[2], const int maxs[2], float skyTexCoord
 }
 
 
+#ifdef USE_VULKAN
+void VK_PushImageUniform( const image_t *image );
+#endif
+
 static void DrawSkySide( image_t *image, const int mins[2], const int maxs[2] )
 {
 	tess.numVertexes = 0;
@@ -459,6 +463,7 @@ static void DrawSkySide( image_t *image, const int mins[2], const int maxs[2] )
 #ifdef USE_VULKAN
 		tess.svars.texcoordPtr[0] = tess.texCoords[0];
 
+		VK_PushImageUniform( image );
 		vk_bind_pipeline( vk.skybox_pipeline );
 		vk_bind_index();
 		vk_bind_geometry( TESS_XYZ | TESS_ST0 );
