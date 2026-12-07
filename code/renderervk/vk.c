@@ -6403,7 +6403,7 @@ static void vk_create_attachments( void )
 	SET_OBJECT_NAME( vk.liquidSnapshot.color_image, "liquid snapshot attachment", VK_DEBUG_REPORT_OBJECT_TYPE_IMAGE_EXT );
 	SET_OBJECT_NAME( vk.liquidSnapshot.color_image_view, "liquid snapshot attachment", VK_DEBUG_REPORT_OBJECT_TYPE_IMAGE_VIEW_EXT );
 
-	SET_OBJECT_NAME( vk.capture.image, "capture image", VK_DEBUG_REPORT_OBJECT_TYPE_IMAGE_VIEW_EXT );
+	SET_OBJECT_NAME( vk.capture.image, "capture image", VK_DEBUG_REPORT_OBJECT_TYPE_IMAGE_EXT );
 	SET_OBJECT_NAME( vk.capture.image_view, "capture image view", VK_DEBUG_REPORT_OBJECT_TYPE_IMAGE_VIEW_EXT );
 
 	for ( i = 0; i < VK_NUM_MENU_BLUR_IMAGES; i++ )
@@ -7883,6 +7883,46 @@ void vk_queue_wait_idle( void )
 }
 
 
+/*
+ * Every set below comes from vk.descriptor_pool, so a pool reset frees all of
+ * them at once. Their handles must be dropped with it: vk_init_descriptors()
+ * runs vk_update_attachment_descriptors() before it has re-allocated the
+ * later sets (depth fade, shadow atlases), and that function skips only NULL
+ * handles. A stale handle there writes into freed pool memory that the new
+ * storage/uniform/colour sets may already occupy, which corrupts them and can
+ * fault the GPU (VK_ERROR_DEVICE_LOST) on the next map load or server join.
+ * Image descriptors are dropped with tr.images in R_DeleteTextures().
+ */
+static void vk_forget_pooled_descriptor_sets( void )
+{
+	uint32_t i;
+
+	vk.storage.descriptor = VK_NULL_HANDLE;
+	for ( i = 0; i < NUM_COMMAND_BUFFERS; i++ ) {
+		vk.tess[i].uniform_descriptor = VK_NULL_HANDLE;
+		// per-frame caches may still name sets from the reset pool
+		Com_Memset( vk.tess[i].descriptor_set.current, 0, sizeof( vk.tess[i].descriptor_set.current ) );
+	}
+
+	vk.color_descriptor = VK_NULL_HANDLE;
+	vk.motion_blur_descriptor = VK_NULL_HANDLE;
+	vk.underwater_descriptor = VK_NULL_HANDLE;
+	for ( i = 0; i < ARRAY_LEN( vk.bloom_image_descriptor ); i++ ) {
+		vk.bloom_image_descriptor[i] = VK_NULL_HANDLE;
+	}
+	for ( i = 0; i < ARRAY_LEN( vk.menu_blur_descriptor ); i++ ) {
+		vk.menu_blur_descriptor[i] = VK_NULL_HANDLE;
+	}
+	vk.depth_fade_descriptor = VK_NULL_HANDLE;
+	vk.dlight_shadow_descriptor = VK_NULL_HANDLE;
+	vk.spot_shadow_descriptor = VK_NULL_HANDLE;
+	vk.csm_shadow_descriptor = VK_NULL_HANDLE;
+	vk.screenMap.color_descriptor = VK_NULL_HANDLE;
+	vk.liquidSnapshot.source_descriptor = VK_NULL_HANDLE;
+	vk.liquidSnapshot.color_descriptor = VK_NULL_HANDLE;
+}
+
+
 void vk_release_resources( void ) {
 	int i, j;
 
@@ -7909,6 +7949,7 @@ void vk_release_resources( void ) {
 	vk.pipelines_count = vk.pipelines_world_base;
 
 	VK_CHECK( qvkResetDescriptorPool( vk.device, vk.descriptor_pool, 0 ) );
+	vk_forget_pooled_descriptor_sets();
 
 	if ( vk_world.num_image_chunks > 1 ) {
 		// if we allocated more than 2 image chunks - use doubled default size
@@ -10749,6 +10790,20 @@ void vk_reset_descriptor( int index )
 }
 
 
+/*
+ * Call after work that binds descriptor sets with another pipeline layout and
+ * restores only part of the main layout's sets: vk_bloom() binds the blend
+ * layout at sets 0..3, which disturbs set 4 as well, then restores 0..3 only.
+ * The next vk_bind_descriptor_sets() then rebinds the whole layout.
+ */
+void vk_invalidate_descriptor_sets( void )
+{
+	if ( vk.cmd ) {
+		vk.cmd->descriptor_set.all_bound = qfalse;
+	}
+}
+
+
 static void vk_dirty_descriptor_range( int start, int end )
 {
 	if ( start < 0 || end < start || end >= VK_DESC_COUNT ) {
@@ -10854,6 +10909,19 @@ void vk_bind_descriptor_sets( void )
 
 	end = vk.cmd->descriptor_set.end;
 
+	/* Until every set has been bound in this command buffer, widen the bind to
+	 * the whole layout. Pipelines can statically use a set the current draw
+	 * never dirtied (texture1/depth fade at the start of a frame, or the sets a
+	 * post-process layout disturbed); reading an unbound set is undefined and
+	 * can fault the GPU on some drivers (VUID-vkCmdDrawIndexed-None-08600).
+	 * The NULL fill below supplies the white image for unused sets. */
+	if ( !vk.cmd->descriptor_set.all_bound ) {
+		end = VK_DESC_COUNT - 1;
+		if ( vk.cmd->descriptor_set.current[ VK_DESC_UNIFORM ] != VK_NULL_HANDLE ) {
+			start = VK_DESC_UNIFORM;
+		}
+	}
+
 	offset_count = 0;
 	if ( /*start == VK_DESC_STORAGE || */ start == VK_DESC_UNIFORM ) { // uniform offset or storage offset
 		offsets[ offset_count++ ] = vk.cmd->descriptor_set.offset[ start ];
@@ -10874,6 +10942,10 @@ void vk_bind_descriptor_sets( void )
 	qvkCmdBindDescriptorSets( vk.cmd->command_buffer, VK_PIPELINE_BIND_POINT_GRAPHICS, vk.pipeline_layout, start, count, vk.cmd->descriptor_set.current + start, offset_count, offsets );
 	vk.stats.descriptor_bind_calls++;
 	vk.stats.descriptor_bind_sets += count;
+
+	if ( start == VK_DESC_UNIFORM && end == VK_DESC_COUNT - 1 ) {
+		vk.cmd->descriptor_set.all_bound = qtrue;
+	}
 
 	vk.cmd->descriptor_set.end = 0;
 	vk.cmd->descriptor_set.start = ~0U;

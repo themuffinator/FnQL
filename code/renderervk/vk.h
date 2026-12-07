@@ -404,6 +404,7 @@ void vk_bind_index_buffer( VkBuffer buffer, uint32_t offset );
 void vk_draw_indexed( uint32_t indexCount, uint32_t firstIndex );
 #endif
 void vk_reset_descriptor( int index );
+void vk_invalidate_descriptor_sets( void );
 void vk_update_descriptor( int index, VkDescriptorSet descriptor );
 void vk_update_descriptor_offset( int index, uint32_t offset );
 
@@ -467,6 +468,7 @@ typedef struct vk_tess_s {
 		uint32_t		start, end;
 		VkDescriptorSet	current[VK_DESC_COUNT]; // 0:uniform, 1:color0, 2:color1/depth fade, 3:color2, 4:fog
 		uint32_t		offset[1]; // 0 (uniform)
+		qboolean		all_bound; // every set 0..VK_DESC_COUNT-1 bound with vk.pipeline_layout in this command buffer
 	} descriptor_set;
 
 	Vk_Depth_Range		depth_range;

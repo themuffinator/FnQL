@@ -1432,6 +1432,7 @@ static const void *RB_StretchPic( const void *data ) {
 #ifdef USE_VULKAN
 	if ( r_bloom->integer ) {
 		vk_bloom();
+		vk_invalidate_descriptor_sets();
 	}
 #endif
 
@@ -3693,6 +3694,7 @@ static void RB_PreparePostProcessForHud3D( const trRefdef_t *refdef ) {
 
 	if ( r_bloom->integer && !backEnd.doneBloom ) {
 		vk_bloom();
+		vk_invalidate_descriptor_sets();
 	}
 }
 #endif
@@ -4088,6 +4090,7 @@ static const void *RB_FinishBloom( const void *data )
 #ifdef USE_VULKAN
 	if ( r_bloom->integer ) {
 		vk_bloom();
+		vk_invalidate_descriptor_sets();
 	}
 #endif
 

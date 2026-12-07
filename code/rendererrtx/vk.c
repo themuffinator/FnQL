@@ -15082,7 +15082,7 @@ static void vk_create_attachments( void )
 	SET_OBJECT_NAME( vk.liquidDepth.image, "liquid depth snapshot", VK_DEBUG_REPORT_OBJECT_TYPE_IMAGE_EXT );
 	SET_OBJECT_NAME( vk.liquidDepth.image_view, "liquid depth snapshot", VK_DEBUG_REPORT_OBJECT_TYPE_IMAGE_VIEW_EXT );
 
-	SET_OBJECT_NAME( vk.capture.image, "capture image", VK_DEBUG_REPORT_OBJECT_TYPE_IMAGE_VIEW_EXT );
+	SET_OBJECT_NAME( vk.capture.image, "capture image", VK_DEBUG_REPORT_OBJECT_TYPE_IMAGE_EXT );
 	SET_OBJECT_NAME( vk.capture.image_view, "capture image view", VK_DEBUG_REPORT_OBJECT_TYPE_IMAGE_VIEW_EXT );
 
 	for ( i = 0; i < ARRAY_LEN( vk.bloom_image ); i++ )
@@ -16546,6 +16546,46 @@ void vk_queue_wait_idle( void )
 }
 
 
+/*
+ * Every set below comes from vk.descriptor_pool, so a pool reset frees all of
+ * them at once. Their handles must be dropped with it: vk_init_descriptors()
+ * runs vk_update_attachment_descriptors() before it has re-allocated the
+ * shadow-atlas sets, and that function skips only NULL handles. A stale
+ * handle there writes into freed pool memory that the new storage/uniform/
+ * colour sets may already occupy, which can fault the GPU
+ * (VK_ERROR_DEVICE_LOST) on the next map load or server join. The RT sets
+ * live in their own pool; image descriptors are dropped with tr.images.
+ */
+static void vk_forget_pooled_descriptor_sets( void )
+{
+	uint32_t i;
+
+	vk.storage.descriptor = VK_NULL_HANDLE;
+	for ( i = 0; i < NUM_COMMAND_BUFFERS; i++ ) {
+		vk.tess[i].uniform_descriptor = VK_NULL_HANDLE;
+		Com_Memset( vk.tess[i].descriptor_set.current, 0, sizeof( vk.tess[i].descriptor_set.current ) );
+	}
+
+	vk.color_descriptor = VK_NULL_HANDLE;
+	vk.motion_blur_descriptor = VK_NULL_HANDLE;
+	vk.underwater_descriptor = VK_NULL_HANDLE;
+	for ( i = 0; i < ARRAY_LEN( vk.bloom_image_descriptor ); i++ ) {
+		vk.bloom_image_descriptor[i] = VK_NULL_HANDLE;
+	}
+	for ( i = 0; i < ARRAY_LEN( vk.menu_blur_descriptor ); i++ ) {
+		vk.menu_blur_descriptor[i] = VK_NULL_HANDLE;
+	}
+	vk.depth_sample_descriptor = VK_NULL_HANDLE;
+	vk.dlight_shadow_descriptor = VK_NULL_HANDLE;
+	vk.spot_shadow_descriptor = VK_NULL_HANDLE;
+	vk.csm_shadow_descriptor = VK_NULL_HANDLE;
+	vk.liquidDepth.descriptor = VK_NULL_HANDLE;
+	vk.screenMap.color_descriptor = VK_NULL_HANDLE;
+	vk.liquidSnapshot.source_descriptor = VK_NULL_HANDLE;
+	vk.liquidSnapshot.color_descriptor = VK_NULL_HANDLE;
+}
+
+
 void vk_release_resources( refShutdownCode_t code ) {
 	int i, j;
 
@@ -16588,6 +16628,7 @@ void vk_release_resources( refShutdownCode_t code ) {
 	vk.pipelines_count = vk.pipelines_world_base;
 
 	VK_CHECK( qvkResetDescriptorPool( vk.device, vk.descriptor_pool, 0 ) );
+	vk_forget_pooled_descriptor_sets();
 
 	if ( vk_world.num_image_chunks > 1 ) {
 		// if we allocated more than 2 image chunks - use doubled default size
