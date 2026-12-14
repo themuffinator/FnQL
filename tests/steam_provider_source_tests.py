@@ -101,6 +101,35 @@ class SteamProviderSourceTests(unittest.TestCase):
         self.assertIn("CompletePendingStore", server)
         self.assertIn("pendingFieldGeneration_", session)
 
+    def test_client_and_server_use_separate_auth_capabilities(self) -> None:
+        loader = (ROOT / "code/platform/fnql_steam.cpp").read_text(encoding="utf-8")
+        client = (ROOT / "code/client/cl_main.cpp").read_text(encoding="utf-8")
+        server = (ROOT / "code/server/sv_platform.cpp").read_text(encoding="utf-8")
+
+        self.assertIn("FNQL_STEAM_CAP_CLIENT_AUTH | FNQL_STEAM_CAP_IDENTITY", client)
+        auth = server.split("case SV_PLATFORM_CAPABILITY_AUTH:", 1)[1].split("case ", 1)[0]
+        self.assertIn("return FNQL_STEAM_CAP_GAME_SERVER_AUTH;", auth)
+        self.assertIn("ValidateAuthCapabilities(*provider, capabilities,", loader)
+        self.assertIn("state.roles & initializedRoles", loader)
+        for capability, start, stop in (
+            ("FNQL_STEAM_CAP_CLIENT_AUTH", "get_auth_ticket", "cancel_auth_ticket"),
+            ("FNQL_STEAM_CAP_GAME_SERVER_AUTH", "begin_auth_session", "end_auth_session"),
+        ):
+            self.assertIn(f"FNQL_STEAM_CALL_RESULT({capability}, {start},", loader)
+            self.assertIn(
+                f"FNQL_Steam_Available({capability}) && state.provider->{stop}", loader
+            )
+
+    def test_auth_roles_and_capabilities_come_from_the_same_snapshot(self) -> None:
+        loader = (ROOT / "code/platform/fnql_steam.cpp").read_text(encoding="utf-8")
+        startup = loader.split("SteamSession StartSteamProvider(", 1)[1].split("\n}", 1)[0]
+        self.assertIn("haveStatus ? status.capabilities : state.provider->info.capabilities", startup)
+        self.assertIn("haveStatus ? status.initialized_roles : 0", startup)
+        refresh = loader.split("void RefreshProviderCapabilities(", 1)[1].split("\n}", 1)[0]
+        self.assertIn("reportedCapabilities = status.capabilities;", refresh)
+        self.assertIn("initializedRoles = status.initialized_roles;", refresh)
+        self.assertIn("state.provider, reportedCapabilities, initializedRoles", refresh)
+
     def test_server_auth_does_not_treat_ticket_acceptance_as_validation(self) -> None:
         server = (ROOT / "code/server/sv_client.cpp").read_text(encoding="utf-8")
         api = (ROOT / "code/platform/fnql_steam_api.h").read_text(encoding="utf-8")
@@ -158,8 +187,10 @@ class SteamProviderSourceTests(unittest.TestCase):
 
         # The account is a separate condition from the provider and steam_api
         # libraries, and is read only from the provider status.
-        self.assertIn("bool SteamAccountSignedIn()", loader)
-        self.assertIn("FNQL_Steam_GetStatus(&status)", loader)
+        self.assertIn("bool SteamAccountSignedIn(const fnqlSteamStatus_t &status)", loader)
+        status_read = loader.index(
+            "const bool haveStatus = state.provider->get_status(&status) == FNQL_STEAM_RESULT_OK;"
+        )
         self.assertIn(
             "status.client_logged_on != 0 && status.local_steam_id != 0", loader
         )
@@ -169,7 +200,8 @@ class SteamProviderSourceTests(unittest.TestCase):
         self.assertIn("result == FNQL_STEAM_RESULT_UNAVAILABLE", loader)
         self.assertIn("? SteamSession::SignedOut : SteamSession::Resolved;", loader)
         started = loader.index("state.initialized = true;")
-        account_check = loader.index("SteamAccountSignedIn()", started)
+        self.assertLess(status_read, started)
+        account_check = loader.index("!haveStatus || !SteamAccountSignedIn(status)", started)
         self.assertLess(started, account_check)
         self.assertLess(account_check, loader.index("return SteamSession::SignedOut;", started))
 

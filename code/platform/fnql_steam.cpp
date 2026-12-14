@@ -12,6 +12,7 @@ version.
 */
 
 #include "fnql_steam.h"
+#include "fnql_steam_auth.hpp"
 
 #include "../qcommon/qcommon.h"
 
@@ -530,7 +531,7 @@ bool HasProviderField(size_t offset, size_t fieldSize) {
 	HasProviderField(offsetof(fnqlSteamProvider_t, field), sizeof(state.provider->field))
 
 uint64_t ValidatedCapabilities(const fnqlSteamProvider_t *provider,
-	uint64_t reportedCapabilities) {
+	uint64_t reportedCapabilities, uint32_t initializedRoles) {
 	uint64_t capabilities = reportedCapabilities;
 	if (!provider->is_subscribed_app || !provider->get_status) {
 		capabilities &= ~(FNQL_STEAM_CAP_CLIENT | FNQL_STEAM_CAP_IDENTITY);
@@ -560,10 +561,8 @@ uint64_t ValidatedCapabilities(const fnqlSteamProvider_t *provider,
 	if (!provider->request_user_stats) {
 		capabilities &= ~FNQL_STEAM_CAP_STATS;
 	}
-	if (!provider->get_auth_ticket || !provider->cancel_auth_ticket
-		|| !provider->begin_auth_session || !provider->end_auth_session) {
-		capabilities &= ~FNQL_STEAM_CAP_AUTH;
-	}
+	capabilities = fnql::steam::ValidateAuthCapabilities(*provider, capabilities,
+		state.roles & initializedRoles);
 	if (!provider->start_game_server || !provider->stop_game_server
 		|| !provider->update_game_server) {
 		capabilities &= ~(FNQL_STEAM_CAP_GAME_SERVER
@@ -657,6 +656,7 @@ void RefreshProviderCapabilities(const char *reason) {
 	}
 
 	uint64_t reportedCapabilities = state.provider->info.capabilities;
+	uint32_t initializedRoles = 0;
 	if (state.provider->get_status) {
 		fnqlSteamStatus_t status{};
 		status.size = sizeof(status);
@@ -666,9 +666,10 @@ void RefreshProviderCapabilities(const char *reason) {
 			return;
 		}
 		reportedCapabilities = status.capabilities;
+		initializedRoles = status.initialized_roles;
 	}
 	const uint64_t capabilities = ValidatedCapabilities(
-		state.provider, reportedCapabilities);
+		state.provider, reportedCapabilities, initializedRoles);
 	if (capabilities == state.capabilities) {
 		return;
 	}
@@ -710,12 +711,7 @@ fnqlSteamResult_t UnavailableResult() {
  * separate condition from the provider and Steam API libraries being present.
  * Both halves of the identity must be real before the session counts as signed
  * in; FnQL never fabricates a SteamID for a signed-out account. */
-bool SteamAccountSignedIn() {
-	fnqlSteamStatus_t status{};
-	status.size = sizeof(status);
-	if (!FNQL_Steam_GetStatus(&status)) {
-		return false;
-	}
+bool SteamAccountSignedIn(const fnqlSteamStatus_t &status) {
 	return status.client_logged_on != 0 && status.local_steam_id != 0;
 }
 
@@ -908,8 +904,14 @@ SteamSession StartSteamProvider(uint32_t roles, const cvar_t *enabled,
 			? SteamSession::SignedOut : SteamSession::Resolved;
 	}
 
+	// A listen client requests both roles, but a provider may start just one.
+	// Use a single snapshot for role ownership, capabilities and identity.
+	fnqlSteamStatus_t status{};
+	status.size = sizeof(status);
+	const bool haveStatus = state.provider->get_status(&status) == FNQL_STEAM_RESULT_OK;
 	state.capabilities = ValidatedCapabilities(state.provider,
-		state.provider->info.capabilities);
+		haveStatus ? status.capabilities : state.provider->info.capabilities,
+		haveStatus ? status.initialized_roles : 0);
 	if (!state.capabilities) {
 		char providerDisplayName[FNQL_STEAM_NAME_CAPACITY];
 		char providerVersion[FNQL_STEAM_NAME_CAPACITY];
@@ -934,7 +936,7 @@ SteamSession StartSteamProvider(uint32_t roles, const cvar_t *enabled,
 	 * client has no active user, so the account is validated in the same startup
 	 * pass as the libraries.  A game server has no account of its own and keeps
 	 * the existing unauthenticated lane. */
-	if ((roles & FNQL_STEAM_ROLE_CLIENT) != 0 && !SteamAccountSignedIn()) {
+	if ((roles & FNQL_STEAM_ROLE_CLIENT) != 0 && (!haveStatus || !SteamAccountSignedIn(status))) {
 		SetDetail("Steam provider started without a signed-in Steam account.");
 		Com_Printf(S_COLOR_YELLOW "Steam has no signed-in account; retail sessions, "
 			"Workshop downloads, and authenticated servers stay unavailable until "
@@ -1731,21 +1733,21 @@ fnqlSteamResult_t FNQL_Steam_SerializeRetailJson(const void *retailValue,
 }
 fnqlSteamResult_t FNQL_Steam_GetAuthTicket(void *ticket, uint32_t ticketCapacity,
 	uint32_t *ticketSize, uint32_t *ticketHandle) {
-	FNQL_STEAM_CALL_RESULT(FNQL_STEAM_CAP_AUTH, get_auth_ticket,
+	FNQL_STEAM_CALL_RESULT(FNQL_STEAM_CAP_CLIENT_AUTH, get_auth_ticket,
 		(ticket, ticketCapacity, ticketSize, ticketHandle));
 }
 void FNQL_Steam_CancelAuthTicket(uint32_t ticketHandle) {
-	if (FNQL_Steam_Available(FNQL_STEAM_CAP_AUTH) && state.provider->cancel_auth_ticket) {
+	if (FNQL_Steam_Available(FNQL_STEAM_CAP_CLIENT_AUTH) && state.provider->cancel_auth_ticket) {
 		state.provider->cancel_auth_ticket(ticketHandle);
 	}
 }
 fnqlSteamResult_t FNQL_Steam_BeginAuthSession(const void *ticket,
 	uint32_t ticketSize, uint64_t steamId) {
-	FNQL_STEAM_CALL_RESULT(FNQL_STEAM_CAP_AUTH, begin_auth_session,
+	FNQL_STEAM_CALL_RESULT(FNQL_STEAM_CAP_GAME_SERVER_AUTH, begin_auth_session,
 		(ticket, ticketSize, steamId));
 }
 void FNQL_Steam_EndAuthSession(uint64_t steamId) {
-	if (FNQL_Steam_Available(FNQL_STEAM_CAP_AUTH) && state.provider->end_auth_session) {
+	if (FNQL_Steam_Available(FNQL_STEAM_CAP_GAME_SERVER_AUTH) && state.provider->end_auth_session) {
 		state.provider->end_auth_session(steamId);
 	}
 }

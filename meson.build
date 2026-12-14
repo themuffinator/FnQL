@@ -1506,6 +1506,11 @@ test('fnql_retail_factory_probe', python,
 test('fnql_steam_provider_source', python,
   args: files('tests/steam_provider_source_tests.py'),
 )
+steam_auth_tests = executable('fnql_steam_auth_tests',
+  'tests/steam_auth_tests.cpp',
+  cpp_args: common_cpp_args,
+)
+test('fnql_steam_auth', steam_auth_tests)
 test('fnql_headless_launch', python,
   args: files('tests/headless_launch_tests.py'),
   timeout: 300,
