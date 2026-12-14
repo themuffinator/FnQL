@@ -101,7 +101,7 @@ static bool CL_AcquireSteamChallengeTicket( std::uint32_t capacity ) {
 	if ( steamChallengeTicket.handle != 0 ) {
 		CL_ClearSteamChallengeTicket();
 	}
-	if ( !FNQL_Steam_Available( FNQL_STEAM_CAP_AUTH | FNQL_STEAM_CAP_IDENTITY ) ) {
+	if ( !FNQL_Steam_Available( FNQL_STEAM_CAP_CLIENT_AUTH | FNQL_STEAM_CAP_IDENTITY ) ) {
 		return false;
 	}
 	fnqlSteamStatus_t status{};

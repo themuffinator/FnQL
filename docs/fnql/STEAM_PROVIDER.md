@@ -406,15 +406,12 @@ or repository.
 
 ## Implemented service surface
 
-The versioned capability matrix has 25 independently gated entries. Provider
-version 0.3.1 implements and fake-runtime tests all 25 on the
-retail-compatible Win32 lane, for **100% ABI capability completion**. The final
-entry, `FNQL_STEAM_CAP_RETAIL_JSON`, is architecture-gated: Windows x64 and
+Provider version 0.3.1 implemented and fake-runtime tested the 25 capabilities
+defined at that time on retail-compatible Win32.
+`FNQL_STEAM_CAP_RETAIL_JSON` is architecture-gated. Windows x64 and
 portable builds keep it clear and return an explicit unsupported result while
-retaining the deterministic engine fallback. This percentage measures the
-implemented retail-Win32 provider surface; it does not turn the remaining
-logged-in retail, unattended Workshop, or cross-platform live probes into
-completed evidence.
+retaining the deterministic engine fallback. Logged-in retail, unattended
+Workshop, and cross-platform live probes remain separate checks.
 
 The first ABI covers client identity and subscription state, overlay URLs and
 users, rich presence, Steam callbacks, friends lobbies, lobby chat and invites,
@@ -579,8 +576,34 @@ completion for the same generation. Failed or stale completions retain newer
 changes for retry. Match reports are strictly validated and can be published to
 the optional ZMQ sink independently of provider availability.
 
-Authentication is asynchronous as well. A successful `BeginAuthSession` only
-accepts a ticket for validation; the client remains unverified until the
+### Ticket issuance and validation
+
+Providers can advertise either or both authentication operations in the
+startup and runtime capability masks. The ABI version and table layout stay
+unchanged.
+
+| Capability | Initialized role | Required callbacks |
+| --- | --- | --- |
+| `FNQL_STEAM_CAP_CLIENT_AUTH` | `CLIENT` | `get_auth_ticket`, `cancel_auth_ticket` |
+| `FNQL_STEAM_CAP_GAME_SERVER_AUTH` | `GAME_SERVER` | `begin_auth_session`, `end_auth_session` |
+
+FnQL checks each pair independently against the requested roles and the
+provider's `initialized_roles`. A listen client can request both roles while
+only the client role starts. It can still obtain a ticket with a local Steam
+identity, but its server cannot claim to validate remote tickets.
+
+For older providers that advertise only `FNQL_STEAM_CAP_AUTH`, FnQL checks
+both pairs and enables each usable role. If either explicit bit is present,
+the legacy bit cannot enable the other role. Providers should update the
+runtime mask and roles when GameServer ownership changes.
+
+FnQL reads the roles and capability mask from the same status snapshot.
+If the initial status query fails, the startup mask still covers other
+services. Authentication requires a confirmed role. A failed refresh
+preserves the last validated mask.
+
+Steam accepts a ticket for asynchronous validation through `BeginAuthSession`.
+The client remains unverified until the
 provider forwards Steam's matching `ValidateAuthTicketResponse_t`. Rejections
 drop the client and responses that never arrive hit a bounded server timeout.
 An FnQL protocol-91 client sends its provider ticket in the retail-observed

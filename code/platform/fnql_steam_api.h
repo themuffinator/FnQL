@@ -102,6 +102,7 @@ typedef enum fnqlSteamCapability_e {
 	 * runtime-authoritative mask for these ownership transitions. */
 	FNQL_STEAM_CAP_UGC = 1ull << 6,
 	FNQL_STEAM_CAP_STATS = 1ull << 7,
+	/* Legacy combined auth. Explicit client/server auth bits take precedence. */
 	FNQL_STEAM_CAP_AUTH = 1ull << 8,
 	FNQL_STEAM_CAP_GAME_SERVER = 1ull << 9,
 	FNQL_STEAM_CAP_GAME_SERVER_STATS = 1ull << 10,
@@ -133,7 +134,11 @@ typedef enum fnqlSteamCapability_e {
 	FNQL_STEAM_CAP_SERVER_DETAILS = 1ull << 24,
 	/* The provider consumes game_server_account from the size-tagged server
 	 * configuration and uses it for the native GameServer login path. */
-	FNQL_STEAM_CAP_GAME_SERVER_ACCOUNT = 1ull << 25
+	FNQL_STEAM_CAP_GAME_SERVER_ACCOUNT = 1ull << 25,
+	/* Issue and cancel local tickets (get_auth_ticket, cancel_auth_ticket). */
+	FNQL_STEAM_CAP_CLIENT_AUTH = 1ull << 26,
+	/* Validate peer tickets (begin_auth_session, end_auth_session). */
+	FNQL_STEAM_CAP_GAME_SERVER_AUTH = 1ull << 27
 } fnqlSteamCapability_t;
 
 typedef enum fnqlSteamAvatarSize_e {
