@@ -38,6 +38,10 @@ on:
       - main
   workflow_dispatch:
 
+concurrency:
+  group: ci-release-${{ github.event_name }}-${{ (github.event_name == 'push' && github.ref_type == 'branch') && github.ref || github.run_id }}
+  cancel-in-progress: true
+
 jobs:
   prepare:
     runs-on: ubuntu-latest
@@ -55,9 +59,6 @@ jobs:
           fetch-depth: 0
           submodules: recursive
 
-      - name: Fetch tags
-        run: git fetch --force --tags origin
-
       - name: Resolve release metadata
         id: meta
         run: |
@@ -72,7 +73,7 @@ jobs:
           echo "Previous release commit: ${{ steps.meta.outputs.previous_release_commit }}"
 
   windows-msys32:
-    needs: [prepare]
+    needs: [prepare, source-validation]
     name: Build Windows-MSYS2 x86
     runs-on: windows-latest
     steps:
@@ -142,7 +143,7 @@ jobs:
           retention-days: 5
 
   windows-msvc:
-    needs: [prepare]
+    needs: [prepare, source-validation]
     name: Build Windows-MSVC x86
     runs-on: windows-2022
     steps:
@@ -202,7 +203,7 @@ jobs:
   # WebUI and no Steam provider exist for it, so these jobs stage no
   # fnql_steam.dll; FnQL-game is the only game on this target.
   windows-msys64:
-    needs: [prepare]
+    needs: [prepare, source-validation]
     name: Build Windows-MSYS2 x86_64
     runs-on: windows-latest
     steps:
@@ -268,7 +269,7 @@ jobs:
           retention-days: 5
 
   windows-msvc-x64:
-    needs: [prepare]
+    needs: [prepare, source-validation]
     name: Build Windows-MSVC x86_64
     runs-on: windows-2022
     steps:
@@ -339,7 +340,7 @@ jobs:
         run: python -m pytest
 
   linux-x86-regression:
-    needs: [prepare]
+    needs: [prepare, source-validation]
     name: Run Linux i686 Meson regressions
     runs-on: ubuntu-24.04
     steps:
@@ -393,7 +394,7 @@ jobs:
         run: meson test -C .tmp/meson-linux-release-tests --print-errorlogs
 
   ubuntu-x86:
-    needs: [prepare]
+    needs: [prepare, source-validation]
     name: Build Ubuntu x86
     runs-on: ubuntu-24.04
     container:
@@ -439,7 +440,7 @@ jobs:
           retention-days: 5
 
   linux-x86_64-regression:
-    needs: [prepare]
+    needs: [prepare, source-validation]
     name: Run Linux x86_64 Meson regressions
     runs-on: ubuntu-24.04
     steps:
@@ -489,7 +490,7 @@ jobs:
         run: meson test -C .tmp/meson-linux-x86_64-release-tests --print-errorlogs
 
   linux-cross-regression:
-    needs: [prepare]
+    needs: [prepare, source-validation]
     name: Run Linux ${{ matrix.arch }} Meson regressions (qemu)
     runs-on: ubuntu-24.04
     strategy:
@@ -552,7 +553,7 @@ jobs:
           meson test -C "$build" --print-errorlogs $tests
 
   ubuntu-x86_64:
-    needs: [prepare]
+    needs: [prepare, source-validation]
     name: Build Ubuntu x86_64
     runs-on: ubuntu-24.04
     container:
@@ -600,7 +601,7 @@ jobs:
   # version/fnql_game.json and gated with their own meson test suite, which
   # includes the engine-abi-parity check against this exact FnQL checkout.
   fnql-game-windows:
-    needs: [prepare]
+    needs: [prepare, source-validation]
     name: Build FnQL-game Windows-MSVC x86
     runs-on: windows-2022
     steps:
@@ -661,7 +662,7 @@ jobs:
           retention-days: 5
 
   fnql-game-linux:
-    needs: [prepare]
+    needs: [prepare, source-validation]
     name: Build FnQL-game Linux i686
     runs-on: ubuntu-24.04
     container:
@@ -737,7 +738,7 @@ jobs:
   # a freshly built FnQL dedicated server hosts the staged qagame on generated
   # assets. The retail-map hosting gate with bots still runs outside CI.
   fnql-game-windows-x86_64:
-    needs: [prepare]
+    needs: [prepare, source-validation]
     name: Build FnQL-game Windows-MSVC x86_64
     runs-on: windows-2022
     steps:
@@ -798,7 +799,7 @@ jobs:
           retention-days: 5
 
   fnql-game-linux-x86_64:
-    needs: [prepare]
+    needs: [prepare, source-validation]
     name: Build FnQL-game Linux x86_64
     runs-on: ubuntu-24.04
     container:
@@ -919,9 +920,6 @@ jobs:
         with:
           fetch-depth: 0
           submodules: recursive
-
-      - name: Fetch tags
-        run: git fetch --force --tags origin
 
       - name: Stamp release build version
         run: python scripts/manual_release.py stamp-version --build-number "${{ needs.prepare.outputs.build_number }}"
