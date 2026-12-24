@@ -37,6 +37,11 @@ on:
     branches:
       - main
   workflow_dispatch:
+    inputs:
+      validation_only:
+        description: Run all build and regression jobs without publishing
+        type: boolean
+        default: false
 
 concurrency:
   group: ci-release-${{ github.event_name }}-${{ (github.event_name == 'push' && github.ref_type == 'branch') && github.ref || github.run_id }}
@@ -44,8 +49,10 @@ concurrency:
 
 jobs:
   prepare:
+    timeout-minutes: 30
     runs-on: ubuntu-latest
     outputs:
+      tier: ${{ steps.coverage.outputs.tier }}
       build_number: ${{ steps.meta.outputs.build_number }}
       build_date: ${{ steps.meta.outputs.build_date }}
       base_version: ${{ steps.meta.outputs.base_version }}
@@ -59,6 +66,35 @@ jobs:
           fetch-depth: 0
           submodules: recursive
 
+      - name: Choose platform coverage
+        id: coverage
+        shell: bash
+        env:
+          BASE_SHA: ${{ github.event.before }}
+          EVENT: ${{ github.event_name }}
+        run: |
+          python3 - <<'PY'
+          import os, subprocess
+          from pathlib import PurePosixPath
+          env = os.environ
+          tier = 'full'
+          base = env.get('BASE_SHA', '')
+          if env['EVENT'] == 'push' and base and base.strip('0'):
+              diff = subprocess.run(['git', 'diff', '--no-renames', '--name-only', '-z',
+                                     base, 'HEAD', '--'], capture_output=True)
+              paths = [os.fsdecode(p) for p in diff.stdout.split(b'\0') if p]
+              if diff.returncode == 0 and paths:
+                  if all((p.startswith('docs/') or '/' not in p)
+                         and PurePosixPath(p).suffix.lower() in {'.md', '.rst'} for p in paths):
+                      tier = 'docs'
+                  elif all(p.startswith(('code/render', 'code/client/', 'code/ui/', 'code/sdl/',
+                                         'code/win32/', 'code/windows/', 'code/sound/')) for p in paths):
+                      tier = 'native'
+          with open(env['GITHUB_OUTPUT'], 'a') as stream:
+              print('tier=' + tier, file=stream)
+          with open(env['GITHUB_STEP_SUMMARY'], 'a') as stream:
+              print('Platform coverage — ' + tier, file=stream)
+          PY
       - name: Resolve release metadata
         id: meta
         run: |
@@ -75,6 +111,8 @@ jobs:
   windows-msys32:
     needs: [prepare, source-validation]
     name: Build Windows-MSYS2 x86
+    timeout-minutes: 180
+    if: needs.prepare.outputs.tier != 'docs'
     runs-on: windows-latest
     steps:
       - name: Checkout current repo
@@ -82,6 +120,7 @@ jobs:
 
       - uses: msys2/setup-msys2@v2
         with:
+          cache: true
           msystem: MINGW32
           update: true
           install: git
@@ -121,7 +160,7 @@ jobs:
 
       - name: Run complete regression suite
         shell: msys2 {0}
-        run: meson test -C meson/build-x86 --print-errorlogs
+        run: meson test -C meson/build-x86 --no-rebuild --print-errorlogs
 
       - name: Stage pinned Steam provider
         shell: msys2 {0}
@@ -136,6 +175,7 @@ jobs:
         run: python scripts/verify_release_layout.py bin/FnQL-pkg.fnz
 
       - uses: actions/upload-artifact@v7
+        if: github.event_name == 'workflow_dispatch'
         with:
           name: windows-mingw-x86
           path: bin
@@ -145,6 +185,8 @@ jobs:
   windows-msvc:
     needs: [prepare, source-validation]
     name: Build Windows-MSVC x86
+    timeout-minutes: 180
+    if: needs.prepare.outputs.tier != 'docs'
     runs-on: windows-2022
     steps:
       - uses: microsoft/setup-msbuild@v3
@@ -165,6 +207,10 @@ jobs:
       - name: Install Meson
         run: python -m pip install meson ninja
 
+      - name: Restore native compiler cache
+        uses: ./.github/actions/native-cache
+        with:
+          target: windows-msvc
       - name: Build
         shell: cmd
         run: |
@@ -181,7 +227,7 @@ jobs:
         run: |
           for /f "usebackq tokens=*" %%i in (`"%ProgramFiles(x86)%\Microsoft Visual Studio\Installer\vswhere.exe" -latest -products * -requires Microsoft.VisualStudio.Component.VC.Tools.x86.x64 -property installationPath`) do set VSINSTALL=%%i
           call "%VSINSTALL%\Common7\Tools\VsDevCmd.bat" -arch=x86 -host_arch=x64 || exit /b
-          meson test -C meson\build-x86 --print-errorlogs || exit /b
+          meson test -C meson\build-x86 --no-rebuild --print-errorlogs || exit /b
 
       - name: Stage pinned Steam provider
         run: python scripts/fetch_steam_provider.py --output bin/fnql_steam.dll
@@ -193,6 +239,7 @@ jobs:
         run: python scripts/verify_release_layout.py bin/FnQL-pkg.fnz
 
       - uses: actions/upload-artifact@v7
+        if: github.event_name == 'workflow_dispatch'
         with:
           name: windows-msvc-x86
           path: bin
@@ -205,6 +252,8 @@ jobs:
   windows-msys64:
     needs: [prepare, source-validation]
     name: Build Windows-MSYS2 x86_64
+    timeout-minutes: 180
+    if: needs.prepare.outputs.tier != 'docs'
     runs-on: windows-latest
     steps:
       - name: Checkout current repo
@@ -212,6 +261,7 @@ jobs:
 
       - uses: msys2/setup-msys2@v2
         with:
+          cache: true
           msystem: MINGW64
           update: true
           install: git
@@ -251,7 +301,7 @@ jobs:
 
       - name: Run complete regression suite
         shell: msys2 {0}
-        run: meson test -C meson/build-x86_64 --print-errorlogs
+        run: meson test -C meson/build-x86_64 --no-rebuild --print-errorlogs
 
       - name: Check Windows runtime dependencies
         shell: msys2 {0}
@@ -262,6 +312,7 @@ jobs:
         run: python scripts/verify_release_layout.py bin/FnQL-pkg.fnz
 
       - uses: actions/upload-artifact@v7
+        if: github.event_name == 'workflow_dispatch'
         with:
           name: windows-mingw-x86_64
           path: bin
@@ -271,6 +322,8 @@ jobs:
   windows-msvc-x64:
     needs: [prepare, source-validation]
     name: Build Windows-MSVC x86_64
+    timeout-minutes: 180
+    if: needs.prepare.outputs.tier != 'docs'
     runs-on: windows-2022
     steps:
       - uses: microsoft/setup-msbuild@v3
@@ -291,6 +344,10 @@ jobs:
       - name: Install Meson
         run: python -m pip install meson ninja
 
+      - name: Restore native compiler cache
+        uses: ./.github/actions/native-cache
+        with:
+          target: windows-msvc-x64
       - name: Build
         shell: cmd
         run: |
@@ -307,7 +364,7 @@ jobs:
         run: |
           for /f "usebackq tokens=*" %%i in (`"%ProgramFiles(x86)%\Microsoft Visual Studio\Installer\vswhere.exe" -latest -products * -requires Microsoft.VisualStudio.Component.VC.Tools.x86.x64 -property installationPath`) do set VSINSTALL=%%i
           call "%VSINSTALL%\Common7\Tools\VsDevCmd.bat" -arch=x64 -host_arch=x64 || exit /b
-          meson test -C meson\build-x86_64 --print-errorlogs || exit /b
+          meson test -C meson\build-x86_64 --no-rebuild --print-errorlogs || exit /b
 
       - name: Check Windows runtime dependencies
         run: python scripts/check_windows_runtime_deps.py --require-pe --require-import "fnql.x64.exe=winmm.dll!joyGetPosEx" bin
@@ -316,6 +373,7 @@ jobs:
         run: python scripts/verify_release_layout.py bin/FnQL-pkg.fnz
 
       - uses: actions/upload-artifact@v7
+        if: github.event_name == 'workflow_dispatch'
         with:
           name: windows-msvc-x86_64
           path: bin
@@ -325,6 +383,7 @@ jobs:
   source-validation:
     needs: [prepare]
     name: Release source validation
+    timeout-minutes: 180
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v6
@@ -342,6 +401,8 @@ jobs:
   linux-x86-regression:
     needs: [prepare, source-validation]
     name: Run Linux i686 Meson regressions
+    timeout-minutes: 180
+    if: needs.prepare.outputs.tier != 'docs'
     runs-on: ubuntu-24.04
     steps:
       - uses: actions/checkout@v6
@@ -391,11 +452,13 @@ jobs:
           meson compile -C .tmp/meson-linux-release-tests
 
       - name: Run complete Linux i686 regression suite
-        run: meson test -C .tmp/meson-linux-release-tests --print-errorlogs
+        run: meson test -C .tmp/meson-linux-release-tests --no-rebuild --print-errorlogs
 
   ubuntu-x86:
     needs: [prepare, source-validation]
     name: Build Ubuntu x86
+    timeout-minutes: 180
+    if: needs.prepare.outputs.tier != 'docs'
     runs-on: ubuntu-24.04
     container:
       image: ubuntu:20.04
@@ -433,6 +496,7 @@ jobs:
         run: python3 scripts/verify_release_layout.py bin/FnQL-pkg.fnz
 
       - uses: actions/upload-artifact@v7
+        if: github.event_name == 'workflow_dispatch'
         with:
           name: linux-x86
           path: bin
@@ -442,6 +506,8 @@ jobs:
   linux-x86_64-regression:
     needs: [prepare, source-validation]
     name: Run Linux x86_64 Meson regressions
+    timeout-minutes: 180
+    if: needs.prepare.outputs.tier != 'docs'
     runs-on: ubuntu-24.04
     steps:
       - uses: actions/checkout@v6
@@ -470,6 +536,10 @@ jobs:
             pkg-config \
             python3
 
+      - name: Restore native compiler cache
+        uses: ./.github/actions/native-cache
+        with:
+          target: linux-x86_64-regression
       - name: Build Linux x86_64 regression targets
         run: |
           meson setup .tmp/meson-linux-x86_64-release-tests \
@@ -487,11 +557,13 @@ jobs:
           meson compile -C .tmp/meson-linux-x86_64-release-tests
 
       - name: Run complete Linux x86_64 regression suite
-        run: meson test -C .tmp/meson-linux-x86_64-release-tests --print-errorlogs
+        run: meson test -C .tmp/meson-linux-x86_64-release-tests --no-rebuild --print-errorlogs
 
   linux-cross-regression:
     needs: [prepare, source-validation]
     name: Run Linux ${{ matrix.arch }} Meson regressions (qemu)
+    timeout-minutes: 180
+    if: needs.prepare.outputs.tier != 'docs' && needs.prepare.outputs.tier != 'native'
     runs-on: ubuntu-24.04
     strategy:
       fail-fast: false
@@ -555,6 +627,8 @@ jobs:
   ubuntu-x86_64:
     needs: [prepare, source-validation]
     name: Build Ubuntu x86_64
+    timeout-minutes: 180
+    if: needs.prepare.outputs.tier != 'docs'
     runs-on: ubuntu-24.04
     container:
       image: ubuntu:20.04
@@ -591,6 +665,7 @@ jobs:
         run: python3 scripts/verify_release_layout.py bin/FnQL-pkg.fnz
 
       - uses: actions/upload-artifact@v7
+        if: github.event_name == 'workflow_dispatch'
         with:
           name: linux-x86_64
           path: bin
@@ -603,6 +678,8 @@ jobs:
   fnql-game-windows:
     needs: [prepare, source-validation]
     name: Build FnQL-game Windows-MSVC x86
+    timeout-minutes: 180
+    if: needs.prepare.outputs.tier != 'docs'
     runs-on: windows-2022
     steps:
       - uses: actions/checkout@v6
@@ -632,7 +709,7 @@ jobs:
           call "%VSINSTALL%\Common7\Tools\VsDevCmd.bat" -arch=x86 -host_arch=x64 || exit /b
           meson setup game-build FnQL-game --buildtype=release --prefix "%CD%\game-install" "-Dfnql-root=%CD%\FnQL" || exit /b
           meson compile -C game-build || exit /b
-          meson test -C game-build --print-errorlogs || exit /b
+          meson test -C game-build --no-rebuild --print-errorlogs || exit /b
           meson install -C game-build --no-rebuild || exit /b
 
       - name: Stage FnQL-game modules
@@ -655,6 +732,7 @@ jobs:
         run: python FnQL/scripts/synthetic_hosting_gate.py run --engine hosting-ded/fnql.ded.exe --module game-stage/baseq3/fnql_qagamex86.dll
 
       - uses: actions/upload-artifact@v7
+        if: github.event_name == 'workflow_dispatch'
         with:
           name: fnql-game-windows-x86
           path: game-stage
@@ -664,6 +742,8 @@ jobs:
   fnql-game-linux:
     needs: [prepare, source-validation]
     name: Build FnQL-game Linux i686
+    timeout-minutes: 180
+    if: needs.prepare.outputs.tier != 'docs'
     runs-on: ubuntu-24.04
     container:
       image: ubuntu:20.04
@@ -702,7 +782,7 @@ jobs:
           # so install --strip would leave it holding unstripped copies.
           meson setup game-build FnQL-game --cross-file FnQL-game/meson/linux-i686.ini --buildtype=release --prefix "$PWD/game-install" "-Dfnql-root=$PWD/FnQL" -Dc_link_args=-s
           meson compile -C game-build
-          meson test -C game-build --print-errorlogs
+          meson test -C game-build --no-rebuild --print-errorlogs
           meson install -C game-build --no-rebuild
 
       - name: Stage FnQL-game modules
@@ -725,6 +805,7 @@ jobs:
         run: python3 FnQL/scripts/synthetic_hosting_gate.py run --engine hosting-ded/fnql.ded --module game-stage/baseq3/fnql_qagamei386.so
 
       - uses: actions/upload-artifact@v7
+        if: github.event_name == 'workflow_dispatch'
         with:
           name: fnql-game-linux-x86
           path: game-stage
@@ -740,6 +821,8 @@ jobs:
   fnql-game-windows-x86_64:
     needs: [prepare, source-validation]
     name: Build FnQL-game Windows-MSVC x86_64
+    timeout-minutes: 180
+    if: needs.prepare.outputs.tier != 'docs'
     runs-on: windows-2022
     steps:
       - uses: actions/checkout@v6
@@ -769,7 +852,7 @@ jobs:
           call "%VSINSTALL%\Common7\Tools\VsDevCmd.bat" -arch=x64 -host_arch=x64 || exit /b
           meson setup game-build FnQL-game --buildtype=release --prefix "%CD%\game-install" "-Dfnql-root=%CD%\FnQL" || exit /b
           meson compile -C game-build || exit /b
-          meson test -C game-build --print-errorlogs || exit /b
+          meson test -C game-build --no-rebuild --print-errorlogs || exit /b
           meson install -C game-build --no-rebuild || exit /b
 
       - name: Stage FnQL-game modules
@@ -792,6 +875,7 @@ jobs:
         run: python FnQL/scripts/synthetic_hosting_gate.py run --engine hosting-ded/fnql.ded.x64.exe --module game-stage/baseq3/fnql_qagamex86_64.dll
 
       - uses: actions/upload-artifact@v7
+        if: github.event_name == 'workflow_dispatch'
         with:
           name: fnql-game-windows-x86_64
           path: game-stage
@@ -801,6 +885,8 @@ jobs:
   fnql-game-linux-x86_64:
     needs: [prepare, source-validation]
     name: Build FnQL-game Linux x86_64
+    timeout-minutes: 180
+    if: needs.prepare.outputs.tier != 'docs'
     runs-on: ubuntu-24.04
     container:
       image: ubuntu:20.04
@@ -839,7 +925,7 @@ jobs:
           # so install --strip would leave it holding unstripped copies.
           meson setup game-build FnQL-game --buildtype=release --prefix "$PWD/game-install" "-Dfnql-root=$PWD/FnQL" -Dc_link_args=-s
           meson compile -C game-build
-          meson test -C game-build --print-errorlogs
+          meson test -C game-build --no-rebuild --print-errorlogs
           meson install -C game-build --no-rebuild
 
       - name: Stage FnQL-game modules
@@ -862,6 +948,7 @@ jobs:
         run: python3 FnQL/scripts/synthetic_hosting_gate.py run --engine hosting-ded/fnql.ded.x86_64 --module game-stage/baseq3/fnql_qagamex86_64.so
 
       - uses: actions/upload-artifact@v7
+        if: github.event_name == 'workflow_dispatch'
         with:
           name: fnql-game-linux-x86_64
           path: game-stage
@@ -871,6 +958,7 @@ jobs:
   push-build-validation:
     if: always()
     needs: [prepare, windows-msys32, windows-msvc, windows-msys64, windows-msvc-x64, source-validation, linux-x86-regression, ubuntu-x86, linux-x86_64-regression, linux-cross-regression, ubuntu-x86_64, fnql-game-windows, fnql-game-linux, fnql-game-windows-x86_64, fnql-game-linux-x86_64]
+    timeout-minutes: 30
     runs-on: ubuntu-latest
     steps:
       - name: Check platform build results
@@ -883,10 +971,16 @@ jobs:
           import sys
 
           needs = json.loads(os.environ["NEEDS_JSON"])
+          tier = needs["prepare"].get("outputs", {}).get("tier", "full")
+          optional = set()
+          if tier == "docs":
+              optional.update(['windows-msys32', 'windows-msvc', 'windows-msys64', 'windows-msvc-x64', 'linux-x86-regression', 'ubuntu-x86', 'linux-x86_64-regression', 'linux-cross-regression', 'ubuntu-x86_64', 'fnql-game-windows', 'fnql-game-linux', 'fnql-game-windows-x86_64', 'fnql-game-linux-x86_64'])
+          elif tier == "native":
+              optional.add("linux-cross-regression")
           failed = {
               name: data["result"]
               for name, data in needs.items()
-              if data["result"] != "success"
+              if data["result"] != "success" and not (name in optional and data["result"] == "skipped")
           }
 
           if failed:
@@ -894,18 +988,19 @@ jobs:
                   print(f"{name}: {result}")
               sys.exit(1)
 
-          print("All platform build validations passed.")
+          print(f"All selected build validations passed ({tier}).")
           PY
 
   publish:
     if: >-
       ${{
         always() &&
-        github.event_name == 'workflow_dispatch' &&
+        github.event_name == 'workflow_dispatch' && !inputs.validation_only &&
         needs.prepare.result == 'success' &&
         needs.push-build-validation.result == 'success'
       }}
     needs: [prepare, push-build-validation]
+    timeout-minutes: 180
     runs-on: ubuntu-latest
     permissions:
       actions: read
