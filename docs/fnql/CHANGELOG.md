@@ -23,7 +23,10 @@ successful release, CI resets `Unreleased` for the next cycle.
 - _None yet._
 
 ### Rendering and Display
-- _None yet._
+- Exact 16:9 screens, such as 1920x1080 and 2560x1440, get retail's 16:9 field
+  of view again. The MinGW Windows build took them for 16:10, which narrowed
+  the horizontal view and stretched the picture about 11% sideways. Exact
+  16:10 and 4:3 screens were misplaced in the same way and are fixed too.
 
 ### Audio
 - _None yet._

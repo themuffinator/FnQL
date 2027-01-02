@@ -32,7 +32,9 @@ Retail-specific behavior covered by the common renderer contract includes:
   `r_ext_gamma_control`, and `r_noFastRestart` at the client/video boundary.
 
 The retail aspect classifier publishes `1` for ratios at least 16:9, `2` for
-ratios at least 16:10 but below 16:9, `3` below 4:3, and `0` otherwise. The
+ratios at least 16:10 but below 16:9, `3` below 4:3, and `0` otherwise. Like
+retail, it rounds the ratio to a 32-bit float before comparing, so exact 16:9,
+16:10 and 4:3 drawables land in their own preset. The
 classification uses the active drawable rather than assuming the requested
 window size. Window resize synchronization preserves FnQL's existing HiDPI
 logical-versus-drawable distinction.

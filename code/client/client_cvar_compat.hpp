@@ -28,6 +28,31 @@ constexpr int kRetailMaximumTimeNudge = 0;
 }
 
 /*
+Retail r_aspectRatio classifier (quakelive_steam.exe, 0x46a9f0). Observed: the
+width/height quotient is stored as a 32-bit float (fidiv, fstp dword at
+0x46aaa4) and reloaded before it is compared with the presets. That rounding
+matters, because each threshold is the float nearest its ratio and lies just
+above the exact value for 16:9, 16:10 and 4:3. x87 code that compares the
+unrounded quotient puts all three in the wrong preset. The volatile store
+forces the same rounding in every x86 build.
+*/
+[[nodiscard]] inline int RetailAspectRatioPreset( int width, int height ) noexcept
+{
+	if ( height <= 0 ) {
+		return 0;
+	}
+	volatile float stored = static_cast<float>( width ) / static_cast<float>( height );
+	const float ratio = stored;
+	if ( ratio >= 1.77777779f ) {
+		return 1; // 16:9 and wider
+	}
+	if ( ratio >= 1.60000002f ) {
+		return 2; // 16:10 up to 16:9
+	}
+	return ratio < 1.33333337f ? 3 : 0;
+}
+
+/*
 Retail com_allowConsole (quakelive_steam.exe 0.1.0.739). Observed:
 - the `toggleconsole` command toggles only while the cvar is exactly 1 and
   otherwise leaves a developer print (0x4b49d0);

@@ -4602,11 +4602,8 @@ static void CL_InitRenderer( void ) {
 
 	// Publish the renderer/platform state under the retail QL names consumed by
 	// the UI and cgame. These are status updates, so bypass ROM/latched policy.
-	const int retailAspectRatio = cls.glconfig.vidHeight > 0
-		? ( static_cast<float>( cls.glconfig.vidWidth ) / cls.glconfig.vidHeight >= 1.77777779f ? 1
-			: static_cast<float>( cls.glconfig.vidWidth ) / cls.glconfig.vidHeight >= 1.60000002f ? 2
-			: static_cast<float>( cls.glconfig.vidWidth ) / cls.glconfig.vidHeight < 1.33333337f ? 3 : 0 )
-		: 0;
+	const int retailAspectRatio = fnql::client::cvars::RetailAspectRatioPreset(
+		cls.glconfig.vidWidth, cls.glconfig.vidHeight );
 	Cvar_Set2( "r_aspectRatio", va( "%d", retailAspectRatio ), qtrue );
 	Cvar_Set2( "r_gl_vendor", cls.glconfig.vendor_string, qtrue );
 	Cvar_Set2( "r_gl_renderer", cls.glconfig.renderer_string, qtrue );
