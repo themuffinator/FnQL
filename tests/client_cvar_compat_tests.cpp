@@ -139,6 +139,36 @@ void TestRetailConsoleAccess()
 	CHECK( ConsoleHotkeyMayToggle( -1, false, false, false ) );
 }
 
+void TestRetailAspectRatioPreset()
+{
+	// Volatile sizes keep the division at run time, where x87 excess precision
+	// would otherwise misplace the exact 16:9, 16:10 and 4:3 ratios.
+	const auto preset = []( int w, int h ) {
+		volatile int width = w;
+		volatile int height = h;
+		return fnql::client::cvars::RetailAspectRatioPreset( width, height );
+	};
+
+	CHECK( preset( 1280, 720 ) == 1 );
+	CHECK( preset( 1920, 1080 ) == 1 );
+	CHECK( preset( 2560, 1440 ) == 1 );
+	CHECK( preset( 3840, 2160 ) == 1 );
+	CHECK( preset( 3440, 1440 ) == 1 );
+	CHECK( preset( 2560, 1441 ) == 2 );
+
+	CHECK( preset( 1280, 800 ) == 2 );
+	CHECK( preset( 1920, 1200 ) == 2 );
+	CHECK( preset( 2560, 1600 ) == 2 );
+	CHECK( preset( 1920, 1201 ) == 0 );
+
+	CHECK( preset( 640, 480 ) == 0 );
+	CHECK( preset( 1024, 768 ) == 0 );
+	CHECK( preset( 1600, 1200 ) == 0 );
+	CHECK( preset( 1280, 1024 ) == 3 );
+
+	CHECK( preset( 1920, 0 ) == 0 );
+}
+
 } // namespace
 
 int main()
@@ -146,5 +176,6 @@ int main()
 	TestRetailTimeNudge();
 	TestRetailAvidemo();
 	TestRetailConsoleAccess();
+	TestRetailAspectRatioPreset();
 	return failures == 0 ? 0 : 1;
 }

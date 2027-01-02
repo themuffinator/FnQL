@@ -172,6 +172,7 @@ class RendererCvarCompatibilitySourceTests(unittest.TestCase):
         self.assertIn("CL_GetRequestedMode( qboolean fullscreen )", client)
         self.assertIn('Cvar_Set( "r_stereoEnabled", r_stereo->string )', client)
         self.assertIn('Cvar_Set2( "r_aspectRatio"', client)
+        self.assertIn("fnql::client::cvars::RetailAspectRatioPreset(", client)
         self.assertIn('Cvar_Set2( "r_gl_vendor", cls.glconfig.vendor_string', client)
         self.assertIn('Cvar_VariableIntegerValue( "r_qlOcclusionQueries" )', client)
         self.assertIn("!r_noFastRestart->integer", client)
